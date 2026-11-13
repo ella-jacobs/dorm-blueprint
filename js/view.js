@@ -82,8 +82,12 @@ export class PlannerView {
     /** True while a resize re-render is waiting for the next animation frame. */
     this.resizeQueued = false;
 
-    const ids = ["wFt", "dFt", "snap", "reset", "stageWrap", "sheet", "furn", "catalog",
-      "cName", "cW", "cH", "cAdd", "cMsg", "readout", "rotate", "del", "saveStatus"];
+    const ids = [
+      "roomWidth", "roomDepth", "snap", "reset",
+      "stageWrap", "sheet", "furnitureLayer",
+      "catalog", "customName", "customWidth", "customDepth", "customAdd", "customMsg",
+      "readout", "rotate", "remove", "saveStatus",
+    ];
     this.el = {};
     for (const id of ids) {
       const node = document.getElementById(id);
@@ -100,11 +104,11 @@ export class PlannerView {
   init() {
     const { el, planner } = this;
     // Limits live in constants.js, not the markup, so the form and the model can't disagree.
-    for (const input of [el.wFt, el.dFt]) Object.assign(input, { min: MIN_ROOM_FT, max: MAX_ROOM_FT });
-    for (const input of [el.cW, el.cH]) Object.assign(input, { min: MIN_PIECE_IN, max: MAX_PIECE_IN });
-    el.cName.maxLength = MAX_NAME_LENGTH;
-    el.wFt.value = formatNumber(planner.room.widthFt);
-    el.dFt.value = formatNumber(planner.room.depthFt);
+    for (const input of [el.roomWidth, el.roomDepth]) Object.assign(input, { min: MIN_ROOM_FT, max: MAX_ROOM_FT });
+    for (const input of [el.customWidth, el.customDepth]) Object.assign(input, { min: MIN_PIECE_IN, max: MAX_PIECE_IN });
+    el.customName.maxLength = MAX_NAME_LENGTH;
+    el.roomWidth.value = formatNumber(planner.room.widthFt);
+    el.roomDepth.value = formatNumber(planner.room.depthFt);
     this.updateSnapLabel();
 
     for (const piece of CATALOG) {
@@ -115,7 +119,7 @@ export class PlannerView {
       el.catalog.appendChild(button);
     }
 
-    for (const input of [el.wFt, el.dFt]) {
+    for (const input of [el.roomWidth, el.roomDepth]) {
       // Focus to blur is one live room edit: the room follows every keystroke,
       // but sizes passed through on the way ("3" while typing "30") don't
       // move furniture for good. See Planner.beginRoomEdit.
@@ -136,15 +140,15 @@ export class PlannerView {
       planner.clear();
       this.commit();
     });
-    el.cAdd.addEventListener("click", () => this.addCustomPiece());
+    el.customAdd.addEventListener("click", () => this.addCustomPiece());
     el.rotate.addEventListener("click", () => { if (planner.rotateSelected()) this.commit(); });
-    el.del.addEventListener("click", () => { if (planner.removeSelected()) this.commit(); });
+    el.remove.addEventListener("click", () => { if (planner.removeSelected()) this.commit(); });
 
-    el.furn.addEventListener("pointerdown", (e) => this.startDrag(e));
-    el.furn.addEventListener("pointermove", (e) => this.moveDrag(e));
-    el.furn.addEventListener("pointerup", () => this.endDrag());
-    el.furn.addEventListener("pointercancel", () => this.endDrag());
-    el.furn.addEventListener("lostpointercapture", () => this.endDrag());
+    el.furnitureLayer.addEventListener("pointerdown", (e) => this.startDrag(e));
+    el.furnitureLayer.addEventListener("pointermove", (e) => this.moveDrag(e));
+    el.furnitureLayer.addEventListener("pointerup", () => this.endDrag());
+    el.furnitureLayer.addEventListener("pointercancel", () => this.endDrag());
+    el.furnitureLayer.addEventListener("lostpointercapture", () => this.endDrag());
     el.stageWrap.addEventListener("pointerdown", (e) => {
       if (!e.target.closest(".piece")) {
         planner.select(null);
@@ -184,32 +188,32 @@ export class PlannerView {
    */
   addPiece(name, w, h) {
     const result = this.planner.addPiece(name, w, h);
-    this.el.cMsg.textContent = result.ok ? "" : result.reason;
+    this.el.customMsg.textContent = result.ok ? "" : result.reason;
     if (result.ok) this.commit();
     return result.ok;
   }
 
   /** Read the custom-piece form; clear it on success. */
   addCustomPiece() {
-    const { cName, cW, cH } = this.el;
-    if (this.addPiece(cName.value, cW.value, cH.value)) {
-      cName.value = "";
-      cW.value = "";
-      cH.value = "";
+    const { customName, customWidth, customDepth } = this.el;
+    if (this.addPiece(customName.value, customWidth.value, customDepth.value)) {
+      customName.value = "";
+      customWidth.value = "";
+      customDepth.value = "";
     }
   }
 
   /** Apply the room-size fields as the user types; mark rejected fields invalid. */
   applyRoomInput() {
-    const { widthOk, depthOk } = this.planner.resizeRoom(this.el.wFt.value, this.el.dFt.value);
-    this.el.wFt.setAttribute("aria-invalid", String(!widthOk));
-    this.el.dFt.setAttribute("aria-invalid", String(!depthOk));
+    const { widthOk, depthOk } = this.planner.resizeRoom(this.el.roomWidth.value, this.el.roomDepth.value);
+    this.el.roomWidth.setAttribute("aria-invalid", String(!widthOk));
+    this.el.roomDepth.setAttribute("aria-invalid", String(!depthOk));
     this.commit();
   }
 
   /** Put the room size in use back into both fields and clear invalid marks. */
   resetRoomInputs() {
-    for (const [input, value] of [[this.el.wFt, this.planner.room.widthFt], [this.el.dFt, this.planner.room.depthFt]]) {
+    for (const [input, value] of [[this.el.roomWidth, this.planner.room.widthFt], [this.el.roomDepth, this.planner.room.depthFt]]) {
       input.value = formatNumber(value);
       input.setAttribute("aria-invalid", "false");
     }
@@ -268,7 +272,7 @@ export class PlannerView {
     if (isTypingTarget(document.activeElement)) document.activeElement.blur();
     this.planner.select(item.id);
     this.drag = { id: item.id, startX: e.clientX, startY: e.clientY, originX: item.x, originY: item.y };
-    this.el.furn.setPointerCapture(e.pointerId);
+    this.el.furnitureLayer.setPointerCapture(e.pointerId);
     this.render();
   }
 
@@ -334,7 +338,7 @@ export class PlannerView {
   /** Draw the SVG sheet: one-foot grid, walls, and the two dimension lines. */
   drawSheet() {
     const { room } = this.planner;
-    const { sheet, furn } = this.el;
+    const { sheet, furnitureLayer } = this.el;
     const px = (inches) => inches * this.pxPerIn;
     const { left: ox, top: oy } = SHEET_MARGIN_PX;
     const roomW = px(room.widthIn);
@@ -373,7 +377,7 @@ export class PlannerView {
       `${formatNumber(room.depthFt)} ft`));
 
     // The furniture layer sits exactly over the room's inside corner.
-    Object.assign(furn.style, { left: `${ox}px`, top: `${oy}px`, width: `${roomW}px`, height: `${roomD}px` });
+    Object.assign(furnitureLayer.style, { left: `${ox}px`, top: `${oy}px`, width: `${roomW}px`, height: `${roomD}px` });
   }
 
   /** Draw one positioned <div> per piece, flagged if it overlaps or doesn't fit. */
@@ -414,7 +418,7 @@ export class PlannerView {
       }
       return node;
     });
-    this.el.furn.replaceChildren(...nodes);
+    this.el.furnitureLayer.replaceChildren(...nodes);
   }
 
   /** Fill the "Selected" panel: name, footprint, and distance to each wall. */

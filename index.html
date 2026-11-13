@@ -26,8 +26,8 @@
   <noscript><p class="hint save-off">Dorm Blueprint needs JavaScript to draw the room.</p></noscript>
 
   <div class="controls">
-    <div class="field"><label for="wFt">Room width (ft)</label><input id="wFt" type="number" step="0.25" inputmode="decimal"></div>
-    <div class="field"><label for="dFt">Room depth (ft)</label><input id="dFt" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="field"><label for="roomWidth">Room width (ft)</label><input id="roomWidth" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="field"><label for="roomDepth">Room depth (ft)</label><input id="roomDepth" type="number" step="0.25" inputmode="decimal"></div>
     <div class="spacer"></div>
     <div class="field"><span class="field-label" aria-hidden="true">&nbsp;</span><button id="snap" type="button">snap: 6″ grid</button></div>
     <div class="field"><span class="field-label" aria-hidden="true">&nbsp;</span><button id="reset" type="button" class="danger">reset</button></div>
@@ -36,7 +36,7 @@
   <div class="app">
     <div class="stage-wrap" id="stageWrap">
       <svg id="sheet" role="img" aria-label="Floor plan of the room"></svg>
-      <div id="furn"></div>
+      <div id="furnitureLayer"></div>
     </div>
 
     <div class="panel">
@@ -44,19 +44,19 @@
       <div class="cat" id="catalog"></div>
 
       <h2>Custom (mini fridge, futon, etc…)</h2>
-      <div class="row"><input id="cName" placeholder="name" aria-label="Custom piece name"></div>
+      <div class="row"><input id="customName" placeholder="name" aria-label="Custom piece name"></div>
       <div class="row">
-        <input id="cW" type="number" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
-        <input id="cH" type="number" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
-        <button id="cAdd" type="button">add</button>
+        <input id="customWidth" type="number" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
+        <input id="customDepth" type="number" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
+        <button id="customAdd" type="button">add</button>
       </div>
-      <p class="form-msg" id="cMsg" role="status"></p>
+      <p class="form-msg" id="customMsg" role="status"></p>
 
       <h2>Selected</h2>
       <div class="readout" id="readout"><span class="muted">Nothing selected.</span></div>
       <div class="actions">
         <button id="rotate" type="button">⟳ rotate</button>
-        <button id="del" type="button" class="danger">delete</button>
+        <button id="remove" type="button" class="danger">delete</button>
       </div>
 
       <p class="hint">Furniture sizes are typical Dartmouth-dorm standards (Twin XL bed, standard desk, etc.) — approximate. Use "custom piece" for anything exact.</p>

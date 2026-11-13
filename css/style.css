@@ -71,7 +71,7 @@ svg { display: block; }
 text { font-family: "SF Mono", ui-monospace, monospace; fill: var(--ink); }
 .dim { font-size: 12px; fill: var(--accent); }
 
-#furn { position: absolute; }
+#furnitureLayer { position: absolute; }
 .piece {
   position: absolute; border: 1.5px solid var(--ink);
   background: rgba(120, 200, 255, .08); color: var(--ink);
