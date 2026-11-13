@@ -2,8 +2,8 @@
 #
 # The suite is plain `node --test` with no dependencies, so there is nothing
 # to install or cache: check out, pick a Node version, run. The matrix covers
-# the oldest supported version (package.json "engines": ">=20") and the
-# current LTS lines. Actions are pinned to full commit SHAs (release tag in
+# the oldest version package.json allows ("engines": ">=20") plus the LTS
+# lines 22, 24 and 26. Actions are pinned to full commit SHAs (release tag in
 # the comment) so a moved tag can't change what runs.
 
 name: CI
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        node: [20, 22, 24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
