@@ -80,6 +80,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same comman
 ├── css/style.css         blueprint styling
 ├── js/
 │   ├── main.js           entry point: load, build the UI, save on change
+│   ├── file-warning.js   explains the blank page if index.html is opened from disk
 │   ├── constants.js      units, limits, scale, grid, catalog, storage keys
 │   ├── geometry.js       pure layout math
 │   ├── room.js           Room model

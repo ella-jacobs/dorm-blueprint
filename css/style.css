@@ -39,6 +39,8 @@ body {
 
 h1 { font-size: 1.4rem; letter-spacing: .02em; margin: 0 0 2px; color: var(--wall); }
 .tagline { font-size: .78rem; color: var(--line); margin: 0 0 18px; max-width: 640px; }
+/* Shown only when the page is opened from disk (js/file-warning.js). */
+#fileWarning { margin: 0 0 18px; max-width: 640px; }
 
 /* ---------- room-size bar ---------- */
 .controls {
