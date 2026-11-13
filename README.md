@@ -68,10 +68,14 @@ node --test        # or: npm test
 
 The suite covers geometry, the Room / FurnitureItem / Planner models, save-and-restore round trips, migration of old and corrupted saved data, and storage that is missing, blocked or full. Browser-only behavior (dragging, keyboard, layout) has a manual checklist in [`DESIGN.md`](DESIGN.md#manual-test-checklist-browser-only-behavior).
 
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same command on Node 20, 22 and 24 for every push and pull request.
+
 ## Project structure
 
 ```
 .
+├── .github/workflows/
+│   └── ci.yml            runs node --test on Node 20, 22 and 24
 ├── index.html            page markup
 ├── css/style.css         blueprint styling
 ├── js/
