@@ -80,6 +80,14 @@ export const SHEET_MARGIN_PX = Object.freeze({ left: 54, top: 42, right: 66, bot
 /** Thickness of the bar drawn at a bed's headboard end. */
 export const BED_HEAD_BAR_PX = 4;
 
+/**
+ * Largest piece id (and stored nextId) accepted from saved data. Real layouts
+ * use small ids; the cap keeps the id counter far below
+ * Number.MAX_SAFE_INTEGER, past which `id + 1 === id` and new pieces would
+ * share an id. Larger saved values are treated as missing and reassigned.
+ */
+export const MAX_ITEM_ID = 1_000_000_000;
+
 /** Current saved-layout schema version (see schema.js for the history). */
 export const SCHEMA_VERSION = 2;
 

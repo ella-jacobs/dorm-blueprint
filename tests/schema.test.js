@@ -8,7 +8,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { migrateLayout, cleanName } from "../js/schema.js";
-import { DEFAULT_ROOM_FT, MAX_NAME_LENGTH, DEFAULT_PIECE_NAME, SCHEMA_VERSION } from "../js/constants.js";
+import {
+  DEFAULT_ROOM_FT, MAX_NAME_LENGTH, DEFAULT_PIECE_NAME, SCHEMA_VERSION, MAX_ITEM_ID,
+} from "../js/constants.js";
 
 test("non-objects migrate to null", () => {
   for (const raw of [null, undefined, 42, "layout", true, [], [1, 2]]) {
@@ -78,6 +80,31 @@ test("missing, duplicate and invalid ids are reassigned uniquely", () => {
   assert.equal(ids[0], 5, "first valid id kept");
   assert.ok(ids.every((id) => Number.isInteger(id) && id > 0));
   assert.ok(out.nextId > Math.max(...ids), "nextId beyond every id even when stored uid is stale");
+});
+
+test("ids and nextId too large to count up from are replaced", () => {
+  // 1e20 passes Number.isInteger, but 1e20 + 1 === 1e20, so counting up from
+  // it would hand every new piece the same id.
+  const out = migrateLayout({
+    version: 2, nextId: 1e20,
+    items: [
+      { id: 1e20, name: "a", w: 10, h: 10 },
+      { name: "b", w: 10, h: 10 },
+      { id: Number.MAX_SAFE_INTEGER, name: "c", w: 10, h: 10 },
+    ],
+  });
+  const ids = out.items.map((it) => it.id);
+  assert.equal(new Set(ids).size, ids.length, "ids unique");
+  assert.ok(ids.every((id) => id > 0 && id <= MAX_ITEM_ID), `ids in range: ${ids}`);
+  assert.ok(out.nextId > Math.max(...ids) && out.nextId <= MAX_ITEM_ID + 1, `nextId ${out.nextId}`);
+  assert.notEqual(out.nextId, out.nextId + 1, "nextId can still be counted up from");
+});
+
+test("a very large saved layout migrates without overflowing the stack", () => {
+  const items = Array.from({ length: 200_000 }, (_, i) => ({ id: i + 1, name: "x", w: 10, h: 10 }));
+  const out = migrateLayout({ version: 2, items });
+  assert.equal(out.items.length, items.length);
+  assert.equal(out.nextId, items.length + 1);
 });
 
 test("a save from a newer version is read best-effort as v2", () => {

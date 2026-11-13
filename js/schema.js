@@ -20,7 +20,7 @@
 
 import {
   SCHEMA_VERSION, DEFAULT_ROOM_FT, MIN_ROOM_FT, MAX_ROOM_FT,
-  MIN_PIECE_IN, MAX_PIECE_IN, MAX_NAME_LENGTH, DEFAULT_PIECE_NAME,
+  MIN_PIECE_IN, MAX_PIECE_IN, MAX_NAME_LENGTH, DEFAULT_PIECE_NAME, MAX_ITEM_ID,
 } from "./constants.js";
 import { parseDimension, normalizeRotation } from "./geometry.js";
 
@@ -52,6 +52,17 @@ function sanitizeItem(raw) {
   const x = Number.isFinite(raw.x) ? raw.x : 0;
   const y = Number.isFinite(raw.y) ? raw.y : 0;
   return { id: raw.id, name: cleanName(raw.name), w, h, rot: normalizeRotation(raw.rot), x, y };
+}
+
+/**
+ * Can a saved id (or stored nextId) be kept as is?
+ *
+ * @param {unknown} id
+ * @returns {boolean} true for an integer in 1..MAX_ITEM_ID. Larger values pass
+ *          Number.isInteger but leave no room to count up safely (1e20 + 1 === 1e20).
+ */
+function isUsableId(id) {
+  return Number.isInteger(id) && id > 0 && id <= MAX_ITEM_ID;
 }
 
 /**
@@ -94,18 +105,21 @@ export function migrateLayout(raw) {
     const item = sanitizeItem(entry);
     if (!item) continue;
     // Ids must be unique positive integers: selection and overlap flags key on them.
-    if (Number.isInteger(item.id) && item.id > 0 && !seenIds.has(item.id)) {
+    if (isUsableId(item.id) && !seenIds.has(item.id)) {
       seenIds.add(item.id);
     } else {
       pendingIds.push(item);
     }
     items.push(item);
   }
-  let maxId = seenIds.size ? Math.max(...seenIds) : 0;
+  // A loop, not Math.max(...seenIds): spreading a huge hand-edited list
+  // overflows the call stack.
+  let maxId = 0;
+  for (const id of seenIds) if (id > maxId) maxId = id;
   for (const item of pendingIds) item.id = ++maxId;
 
   const storedNext = isV1 ? raw.uid : raw.nextId;
-  const nextId = Math.max(Number.isInteger(storedNext) ? storedNext : 1, maxId + 1);
+  const nextId = Math.max(isUsableId(storedNext) ? storedNext : 1, maxId + 1);
 
   return {
     version: SCHEMA_VERSION,
