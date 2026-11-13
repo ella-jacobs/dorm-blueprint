@@ -7,20 +7,19 @@ modules, so the tests could pin each case down first.
 ## The pieces
 
 ```
-index.html ──loads──> js/main.js  (boot: wires everything together)
+index.html ──loads──> js/main.js  (boot: wires the three layers together)
                           │
           ┌───────────────┼──────────────────┐
           ▼               ▼                  ▼
-   js/planner.js     js/storage.js       js/view.js
-   Planner (model)   LayoutStore         PlannerView (DOM: SVG sheet,
-     ├─ Room            (localStorage,      furniture divs, panel,
-     └─ FurnitureItem[]  never throws)      pointer + keyboard input)
-          │               │
-          ▼               ▼
-   js/geometry.js    js/schema.js
-   pure math          migrateLayout(): any saved blob -> clean v2 layout
-          │
-          ▼
+   js/storage.js     js/planner.js       js/view.js
+   LayoutStore       Planner (model)     PlannerView (DOM: SVG sheet,
+   (localStorage,      ├─ Room              furniture divs, panel,
+    never throws)      ├─ FurnitureItem[]   pointer + keyboard input)
+                       └─ migrateLayout()   js/schema.js: any saved blob
+                                            -> clean v2 layout
+
+   Shared below them (no DOM, no state):
+   js/geometry.js    pure math: parsing, snapping, clamping, overlap, scale
    js/constants.js   units, limits, scale, grid, catalog, storage keys
 ```
 
@@ -34,7 +33,9 @@ index.html ──loads──> js/main.js  (boot: wires everything together)
   the planner to do things; after each change it re-renders from the model.
 - **Data flow.** user input -> `PlannerView` handler -> `Planner` method
   (validates, snaps, clamps) -> `view.render()` reads the model -> on a
-  finished change `LayoutStore.save(planner.toJSON())`.
+  finished change `LayoutStore.save(planner.toJSON())`. On boot,
+  `LayoutStore.load()` hands whatever it finds to `Planner.fromLayout()`,
+  which runs it through `migrateLayout()` first.
 - **Why ES modules, no build.** The original was one 300-line `index.html`.
   Splitting along model / view / storage lines makes each file readable on its
   own and lets the logic be tested without a browser, while staying a plain
@@ -46,13 +47,13 @@ index.html ──loads──> js/main.js  (boot: wires everything together)
 
 | Case | Behavior | Where | Test |
 |---|---|---|---|
-| Room size zero, negative, empty, or non-numeric (`"abc"`, `"1e999"`) | Input is ignored, the field is marked invalid, the room keeps its last good size | `parseDimension`, `Room.isValidFeet` | geometry, planner |
-| Room size absurdly large (e.g. 5000 ft) | Rejected above `MAX_ROOM_FT` (60 ft) so the sheet can't become thousands of pixels wide | same | geometry |
+| Room size zero, negative, empty, or non-numeric (`"abc"`, `"1e999"`) | Input is ignored, the field is marked invalid, the room keeps its last good size | `parseDimension`, `Room.resize` | geometry, room, planner |
+| Room size absurdly large (e.g. 5000 ft) | Rejected above `MAX_ROOM_FT` (60 ft) so the sheet can't become thousands of pixels wide | same | geometry, room, planner |
 | Room shrunk below furniture already placed | Every piece is re-clamped to the walls; a piece that can no longer fit at all is pinned to the top-left corner and flagged red | `Planner.resizeRoom`, `oversizedIds` | planner |
 | Room size typed digit by digit (`30` passes through `3`) | The room follows every keystroke, but while a room field has focus each piece is clamped from where it stood when the field gained focus, so a size passed through on the way doesn't move furniture for good. Leaving the field (or starting a drag) makes the result final | `Planner.beginRoomEdit` / `resizeRoom` / `endRoomEdit`, `PlannerView` | planner |
 | Custom piece bigger than the room | If it fits turned 90°, it's added rotated; if it fits neither way it's refused with a message | `Planner.addPiece`, `fitOrientation` | planner |
 | Custom piece size zero, negative, non-numeric | Refused with a message | `Planner.addPiece` | planner |
-| Dragging past a wall / outside the sheet | Position is clamped to the room every move; the pointer is captured by the furniture layer so the drag keeps tracking outside it | `clampPosition`, `PlannerView` | geometry |
+| Dragging past a wall / outside the sheet | Position is clamped to the room every move; the pointer is captured by the furniture layer so the drag keeps tracking outside it | `clampPosition`, `Planner.dragTo`, `PlannerView` | geometry, planner |
 | Rotating a piece next to a wall | Rotated footprint is re-clamped so it stays inside | `FurnitureItem.rotate` | furniture |
 | Overlapping pieces | Both flagged red. Edges that only touch don't count. Rugs never count (furniture sits on them) | `rectsOverlap`, `Planner.overlappingIds` | geometry, planner |
 | Saved data is corrupted JSON, wrong types, missing fields, NaN/Infinity, duplicate ids, rotation like 45 or -90 | Sanitized field by field; bad items dropped, ids reassigned, rotation normalized to 0/90/180/270; whole blob unusable -> start fresh | `migrateLayout` | schema |
