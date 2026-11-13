@@ -1,0 +1,15 @@
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
+
+# Deploy tooling (local project links, never committed)
+.vercel/
+.env*
+!.env.example
+
+# Node (no dependencies are used, but keep stray installs out)
+node_modules/
