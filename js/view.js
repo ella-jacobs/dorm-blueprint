@@ -86,7 +86,7 @@ export class PlannerView {
     const ids = [
       "roomWidth", "roomDepth", "snap", "reset",
       "stageWrap", "sheet", "furnitureLayer",
-      "catalog", "customName", "customWidth", "customDepth", "customAdd", "customMsg",
+      "catalog", "customForm", "customName", "customWidth", "customDepth", "customMsg",
       "readout", "rotate", "remove", "saveStatus",
     ];
     this.el = {};
@@ -148,7 +148,10 @@ export class PlannerView {
       planner.clear();
       this.commit();
     });
-    el.customAdd.addEventListener("click", () => this.addCustomPiece());
+    el.customForm.addEventListener("submit", (e) => {
+      e.preventDefault(); // handled here; the page never navigates
+      this.addCustomPiece();
+    });
     el.rotate.addEventListener("click", () => { if (planner.rotateSelected()) this.commit(); });
     el.remove.addEventListener("click", () => { if (planner.removeSelected()) this.commit(); });
 

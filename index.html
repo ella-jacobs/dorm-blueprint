@@ -44,12 +44,17 @@
       <div class="cat" id="catalog"></div>
 
       <h2>Custom (mini fridge, futon, etc…)</h2>
-      <div class="row"><input id="customName" placeholder="name" aria-label="Custom piece name"></div>
-      <div class="row">
-        <input id="customWidth" type="number" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
-        <input id="customDepth" type="number" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
-        <button id="customAdd" type="button">add</button>
-      </div>
+      <!-- A form so Enter in any field adds the piece. novalidate: the planner
+           checks the sizes and explains a refusal in #customMsg, instead of
+           the browser's own tooltip. -->
+      <form id="customForm" novalidate>
+        <div class="row"><input id="customName" placeholder="name" aria-label="Custom piece name"></div>
+        <div class="row">
+          <input id="customWidth" type="number" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
+          <input id="customDepth" type="number" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
+          <button type="submit">add</button>
+        </div>
+      </form>
       <p class="form-msg" id="customMsg" role="status"></p>
 
       <h2>Selected</h2>
