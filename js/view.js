@@ -15,7 +15,8 @@
 
 import {
   CATALOG, GRID_LINE_EVERY_IN, SHEET_MARGIN_PX, MAX_ROOM_WIDTH_PX, MAX_ROOM_HEIGHT_PX,
-  BED_HEAD_BAR_PX, NUDGE_STEP_IN, NUDGE_STEP_LARGE_IN, SNAP_GRID_IN, MAX_NAME_LENGTH,
+  BED_HEAD_BAR_PX, NUDGE_STEP_IN, NUDGE_STEP_LARGE_IN, SNAP_GRID_IN, FREE_STEP_IN,
+  MIN_ROOM_FT, MAX_ROOM_FT, MIN_PIECE_IN, MAX_PIECE_IN, MAX_NAME_LENGTH,
 } from "./constants.js";
 import { computeScale, formatNumber } from "./geometry.js";
 
@@ -77,6 +78,7 @@ export class PlannerView {
     this.pxPerIn = 1;
     /** Active drag: which piece, where the pointer started, where the piece started. */
     this.drag = null;
+    /** True while a resize re-render is waiting for the next animation frame. */
     this.resizeQueued = false;
 
     const ids = ["wFt", "dFt", "snap", "reset", "stageWrap", "sheet", "furn", "catalog",
@@ -91,13 +93,17 @@ export class PlannerView {
 
   /**
    * Wire up every control and draw the first frame.
-   * Side effects: adds DOM event listeners, fills the catalog buttons.
+   * Side effects: sets input limits from constants.js, adds DOM event
+   * listeners, fills the catalog buttons.
    */
   init() {
     const { el, planner } = this;
+    // Limits live in constants.js, not the markup, so the form and the model can't disagree.
+    for (const input of [el.wFt, el.dFt]) Object.assign(input, { min: MIN_ROOM_FT, max: MAX_ROOM_FT });
+    for (const input of [el.cW, el.cH]) Object.assign(input, { min: MIN_PIECE_IN, max: MAX_PIECE_IN });
+    el.cName.maxLength = MAX_NAME_LENGTH;
     el.wFt.value = formatNumber(planner.room.widthFt);
     el.dFt.value = formatNumber(planner.room.depthFt);
-    el.cName.maxLength = MAX_NAME_LENGTH;
     this.updateSnapLabel();
 
     for (const piece of CATALOG) {
@@ -210,7 +216,7 @@ export class PlannerView {
 
   /** Keep the snap button's label in sync with the planner. */
   updateSnapLabel() {
-    this.el.snap.textContent = this.planner.snapEnabled ? `snap: ${SNAP_GRID_IN}″ grid` : "snap: 1″ free";
+    this.el.snap.textContent = this.planner.snapEnabled ? `snap: ${SNAP_GRID_IN}″ grid` : `snap: ${FREE_STEP_IN}″ free`;
   }
 
   /**

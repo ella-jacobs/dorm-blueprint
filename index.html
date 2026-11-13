@@ -4,7 +4,8 @@
 
   Static markup only: the room-size bar, the drawing stage (an SVG sheet with
   a furniture layer on top), and the side panel. All behavior is in js/
-  (entry point js/main.js, loaded as an ES module); all styling in css/style.css.
+  (entry point js/main.js, loaded as an ES module), including the input limits,
+  which come from js/constants.js; all styling is in css/style.css.
   Serve the folder over HTTP (e.g. `python3 -m http.server`) — browsers don't
   load ES modules from file:// URLs.
 -->
@@ -25,11 +26,11 @@
   <noscript><p class="hint save-off">Dorm Blueprint needs JavaScript to draw the room.</p></noscript>
 
   <div class="controls">
-    <div class="field"><label for="wFt">Room width (ft)</label><input id="wFt" type="number" step="0.25" min="3" max="60" inputmode="decimal"></div>
-    <div class="field"><label for="dFt">Room depth (ft)</label><input id="dFt" type="number" step="0.25" min="3" max="60" inputmode="decimal"></div>
+    <div class="field"><label for="wFt">Room width (ft)</label><input id="wFt" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="field"><label for="dFt">Room depth (ft)</label><input id="dFt" type="number" step="0.25" inputmode="decimal"></div>
     <div class="spacer"></div>
-    <div class="field"><label>&nbsp;</label><button id="snap" type="button">snap: 6″ grid</button></div>
-    <div class="field"><label>&nbsp;</label><button id="reset" type="button" class="danger">reset</button></div>
+    <div class="field"><span class="field-label" aria-hidden="true">&nbsp;</span><button id="snap" type="button">snap: 6″ grid</button></div>
+    <div class="field"><span class="field-label" aria-hidden="true">&nbsp;</span><button id="reset" type="button" class="danger">reset</button></div>
   </div>
 
   <div class="app">
@@ -45,8 +46,8 @@
       <h2>Custom (mini fridge, futon, etc…)</h2>
       <div class="row"><input id="cName" placeholder="name" aria-label="Custom piece name"></div>
       <div class="row">
-        <input id="cW" type="number" min="1" max="720" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
-        <input id="cH" type="number" min="1" max="720" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
+        <input id="cW" type="number" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
+        <input id="cH" type="number" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
         <button id="cAdd" type="button">add</button>
       </div>
       <p class="form-msg" id="cMsg" role="status"></p>

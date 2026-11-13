@@ -18,7 +18,7 @@
   --ink: #cfe8ff;
   --ink-strong: #dcefff;
   --accent: #5fe0ff;
-  --credit: #005CA9;
+  --credit: #005ca9;
   --credit-ink: #dbeafc;
   --warn-line: #ff7a7a;
   --warn-ink: #ffd0d0;
@@ -46,7 +46,8 @@ h1 { font-size: 1.4rem; letter-spacing: .02em; margin: 0 0 2px; color: var(--wal
   background: var(--panel); border: 1px solid var(--line-faint); border-radius: 6px; padding: 12px 14px;
 }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.field label { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--line); }
+/* .field-label is an empty label line, so the buttons sit level with the inputs. */
+.field label, .field-label { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--line); }
 .field input {
   width: 90px; font-family: inherit; font-size: .9rem; color: var(--ink);
   background: var(--field); border: 1px solid var(--line-faint); border-radius: 4px; padding: 6px 8px;
