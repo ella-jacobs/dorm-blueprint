@@ -85,6 +85,8 @@ text { font-family: "SF Mono", ui-monospace, monospace; fill: var(--ink); }
   border-color: var(--accent); border-width: 2px;
   box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(95, 224, 255, .5); z-index: 50;
 }
+/* A selected rug stays under the furniture on it, so that furniture can still be grabbed. */
+.piece.rug.sel { z-index: auto; }
 .piece.overlap { border-color: var(--warn-line); color: var(--warn-ink); }
 .piece .head { position: absolute; background: var(--accent); opacity: .85; }
 .piece:active { cursor: grabbing; }

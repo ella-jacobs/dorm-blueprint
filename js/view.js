@@ -385,7 +385,7 @@ export class PlannerView {
     const { planner } = this;
     const overlapping = planner.overlappingIds();
     const oversized = planner.oversizedIds();
-    const nodes = planner.items.map((item) => {
+    const nodes = planner.drawOrder().map((item) => {
       const { x, y, w, h } = item.rect;
       const node = document.createElement("div");
       node.className = "piece";

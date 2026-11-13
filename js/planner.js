@@ -242,6 +242,17 @@ export class Planner {
   }
 
   /**
+   * Pieces in the order to draw them: rugs first, so the furniture standing
+   * on a rug is drawn over it and can still be clicked; otherwise the order
+   * they were added.
+   *
+   * @returns {FurnitureItem[]} a new array (sort is stable); items is untouched
+   */
+  drawOrder() {
+    return [...this.items].sort((a, b) => Number(b.isRug) - Number(a.isRug));
+  }
+
+  /**
    * Ids of pieces that overlap another non-rug piece.
    *
    * @returns {Set<number>}

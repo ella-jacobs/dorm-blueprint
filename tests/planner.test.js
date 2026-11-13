@@ -132,6 +132,16 @@ test("overlappingIds flags overlaps, ignores touching edges and rugs", () => {
   assert.deepEqual([...p.overlappingIds()].sort(), [a.id, b.id].sort());
 });
 
+test("drawOrder puts rugs first and otherwise keeps the order pieces were added", () => {
+  const p = small();
+  const bed = p.addPiece("Twin XL bed", 38, 80).item;
+  const rug = p.addPiece("Area rug", 60, 96).item;
+  const desk = p.addPiece("Desk", 42, 24).item;
+  const runner = p.addPiece("Rug", 24, 60).item;
+  assert.deepEqual(p.drawOrder().map((it) => it.id), [rug.id, runner.id, bed.id, desk.id]);
+  assert.deepEqual(p.items.map((it) => it.id), [bed.id, rug.id, desk.id, runner.id], "items left as added");
+});
+
 test("resizeRoom re-clamps pieces and flags ones that no longer fit", () => {
   const p = new Planner({ room: new Room(12, 12) }); // 144 × 144
   const bed = p.addPiece("Queen bed", 60, 80).item;
