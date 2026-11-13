@@ -1,0 +1,229 @@
+/**
+ * planner.js — the Planner model: a room, the furniture in it, and the rules
+ * for changing them.
+ *
+ * Role: the one stateful object behind the UI. PlannerView calls its methods
+ * in response to clicks, drags and keys, then re-renders from it; main.js
+ * saves planner.toJSON() after each finished change. No DOM access, so every
+ * rule here is covered by tests/planner.test.js.
+ */
+
+import {
+  DEFAULT_ROOM_FT, SNAP_GRID_IN, FREE_STEP_IN, SCHEMA_VERSION,
+  MIN_PIECE_IN, MAX_PIECE_IN,
+} from "./constants.js";
+import { snapTo, rectsOverlap, wallClearances, fitOrientation, parseDimension } from "./geometry.js";
+import { Room } from "./room.js";
+import { FurnitureItem } from "./furniture.js";
+import { migrateLayout, cleanName } from "./schema.js";
+
+export class Planner {
+  /**
+   * @param {object} [state]
+   * @param {Room}   [state.room]         defaults to DEFAULT_ROOM_FT
+   * @param {FurnitureItem[]} [state.items]
+   * @param {number} [state.nextId]       next id to hand out (must exceed every item id)
+   * @param {boolean} [state.snapEnabled] snap drags to SNAP_GRID_IN
+   * Side effects: clamps every item into the room.
+   */
+  constructor({ room, items = [], nextId, snapEnabled = true } = {}) {
+    this.room = room ?? new Room(DEFAULT_ROOM_FT.width, DEFAULT_ROOM_FT.depth);
+    this.items = items;
+    this.nextId = nextId ?? items.reduce((max, it) => Math.max(max, it.id), 0) + 1;
+    this.snapEnabled = snapEnabled;
+    /** @type {number|null} id of the selected piece; selection is not saved */
+    this.selectedId = null;
+    this.items.forEach((it) => it.clampInto(this.room));
+  }
+
+  /**
+   * Build a planner from any saved blob (or nothing).
+   *
+   * @param {unknown} raw  parsed JSON from storage, or null
+   * @returns {Planner} restored planner, or a fresh default one if raw is unusable
+   */
+  static fromLayout(raw) {
+    const layout = migrateLayout(raw);
+    if (!layout) return new Planner();
+    return new Planner({
+      room: new Room(layout.room.widthFt, layout.room.depthFt),
+      items: layout.items.map((spec) => new FurnitureItem(spec)),
+      nextId: layout.nextId,
+      snapEnabled: layout.snapEnabled,
+    });
+  }
+
+  /** @returns {object} v2 layout, ready for JSON.stringify (round-trips through fromLayout) */
+  toJSON() {
+    return {
+      version: SCHEMA_VERSION,
+      room: { widthFt: this.room.widthFt, depthFt: this.room.depthFt },
+      items: this.items.map((it) => it.toJSON()),
+      nextId: this.nextId,
+      snapEnabled: this.snapEnabled,
+    };
+  }
+
+  /** @returns {FurnitureItem|null} the selected piece, if any */
+  get selected() {
+    return this.find(this.selectedId);
+  }
+
+  /**
+   * @param {number|null} id
+   * @returns {FurnitureItem|null}
+   */
+  find(id) {
+    return this.items.find((it) => it.id === id) ?? null;
+  }
+
+  /**
+   * Select a piece by id, or clear the selection. Unknown ids clear it.
+   *
+   * @param {number|null} id
+   * Side effects: sets selectedId.
+   */
+  select(id) {
+    this.selectedId = this.find(id) ? id : null;
+  }
+
+  /**
+   * Add a piece centered in the room and select it. If it only fits turned
+   * 90°, it's added turned.
+   *
+   * @param {unknown} name  display name (blank -> DEFAULT_PIECE_NAME)
+   * @param {unknown} w     width in inches (string or number)
+   * @param {unknown} h     depth in inches
+   * @returns {{ok: true, item: FurnitureItem} | {ok: false, reason: string}}
+   * Side effects: on success appends to items, bumps nextId, selects the new piece.
+   */
+  addPiece(name, w, h) {
+    const width = parseDimension(w, MIN_PIECE_IN, MAX_PIECE_IN);
+    const depth = parseDimension(h, MIN_PIECE_IN, MAX_PIECE_IN);
+    if (width === null || depth === null) {
+      return { ok: false, reason: `Enter a width and depth between ${MIN_PIECE_IN} and ${MAX_PIECE_IN} inches.` };
+    }
+    const rot = fitOrientation(width, depth, this.room.widthIn, this.room.depthIn);
+    if (rot === null) {
+      return { ok: false, reason: `A ${width}×${depth}″ piece doesn't fit in this room either way.` };
+    }
+    const item = new FurnitureItem({ id: this.nextId++, name: cleanName(name), w: width, h: depth, rot });
+    const { w: fw, h: fh } = item.size;
+    item.moveTo(Math.round((this.room.widthIn - fw) / 2), Math.round((this.room.depthIn - fh) / 2), this.room);
+    this.items.push(item);
+    this.selectedId = item.id;
+    return { ok: true, item };
+  }
+
+  /**
+   * Drag a piece to (x, y): snapped to the grid (or whole inches), then
+   * clamped inside the walls.
+   *
+   * @param {number} id
+   * @param {number} x  unsnapped left edge, inches (may be outside the room)
+   * @param {number} y  unsnapped top edge, inches
+   * Side effects: moves the piece. Unknown id is a no-op.
+   */
+  dragTo(id, x, y) {
+    const item = this.find(id);
+    if (!item) return;
+    const step = this.snapEnabled ? SNAP_GRID_IN : FREE_STEP_IN;
+    item.moveTo(snapTo(x, step), snapTo(y, step), this.room);
+  }
+
+  /**
+   * Nudge the selected piece by an exact amount (keyboard arrows; not snapped,
+   * so fine adjustment is always possible).
+   *
+   * @param {number} dx  inches
+   * @param {number} dy  inches
+   * @returns {boolean} whether a piece was selected
+   */
+  nudgeSelected(dx, dy) {
+    const item = this.selected;
+    if (!item) return false;
+    item.moveTo(item.x + dx, item.y + dy, this.room);
+    return true;
+  }
+
+  /** @returns {boolean} whether a piece was selected (and rotated) */
+  rotateSelected() {
+    const item = this.selected;
+    if (!item) return false;
+    item.rotate(this.room);
+    return true;
+  }
+
+  /** @returns {boolean} whether a piece was selected (and removed) */
+  removeSelected() {
+    if (!this.selected) return false;
+    this.items = this.items.filter((it) => it.id !== this.selectedId);
+    this.selectedId = null;
+    return true;
+  }
+
+  /** Remove every piece. Room size and snap setting are kept. */
+  clear() {
+    this.items = [];
+    this.selectedId = null;
+  }
+
+  /** @returns {boolean} the new snap setting */
+  toggleSnap() {
+    this.snapEnabled = !this.snapEnabled;
+    return this.snapEnabled;
+  }
+
+  /**
+   * Resize the room (each side validated separately) and pull every piece
+   * back inside the new walls.
+   *
+   * @param {unknown} widthFt
+   * @param {unknown} depthFt
+   * @returns {{widthOk: boolean, depthOk: boolean}}
+   */
+  resizeRoom(widthFt, depthFt) {
+    const result = this.room.resize(widthFt, depthFt);
+    this.items.forEach((it) => it.clampInto(this.room));
+    return result;
+  }
+
+  /**
+   * Ids of pieces that overlap another non-rug piece.
+   *
+   * @returns {Set<number>}
+   */
+  overlappingIds() {
+    const solid = this.items.filter((it) => !it.isRug);
+    const ids = new Set();
+    for (let i = 0; i < solid.length; i++) {
+      for (let j = i + 1; j < solid.length; j++) {
+        if (rectsOverlap(solid[i].rect, solid[j].rect)) {
+          ids.add(solid[i].id);
+          ids.add(solid[j].id);
+        }
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * Ids of pieces that poke through a wall in their current orientation
+   * (only possible after the room is shrunk).
+   *
+   * @returns {Set<number>}
+   */
+  oversizedIds() {
+    return new Set(this.items.filter((it) => !it.fitsIn(this.room)).map((it) => it.id));
+  }
+
+  /**
+   * Distance from a piece to each wall.
+   *
+   * @param {FurnitureItem} item
+   * @returns {{left: number, right: number, top: number, bottom: number}} inches
+   */
+  clearancesOf(item) {
+    return wallClearances(item.rect, this.room.widthIn, this.room.depthIn);
+  }
+}
