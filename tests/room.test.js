@@ -36,3 +36,9 @@ test("Room.resize applies each valid side and ignores invalid ones", () => {
   assert.deepEqual(r.resize("", "0"), { widthOk: false, depthOk: false });
   assert.equal(r.widthFt, 12);
 });
+
+test("Room.isPastSaving flags values more typing can't fix, not half-typed ones", () => {
+  // "1" may be the start of "12", and a blank field may be about to be retyped.
+  for (const raw of ["1", "2", "", "11", "60"]) assert.equal(Room.isPastSaving(raw), false, `"${raw}"`);
+  for (const raw of ["0", "-4", "61", "500", "5000", "abc", "1e999"]) assert.equal(Room.isPastSaving(raw), true, `"${raw}"`);
+});

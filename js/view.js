@@ -19,6 +19,7 @@ import {
   MIN_ROOM_FT, MAX_ROOM_FT, MIN_PIECE_IN, MAX_PIECE_IN, MAX_NAME_LENGTH,
 } from "./constants.js";
 import { computeScale, formatNumber } from "./geometry.js";
+import { Room } from "./room.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -125,9 +126,16 @@ export class PlannerView {
       // move furniture for good. See Planner.beginRoomEdit.
       input.addEventListener("focus", () => planner.beginRoomEdit());
       input.addEventListener("input", () => this.applyRoomInput());
-      // On leaving a field, show the size actually in use (drops a rejected value).
-      input.addEventListener("change", () => this.resetRoomInputs());
-      input.addEventListener("blur", () => planner.endRoomEdit());
+      // Enter, or leaving the field: undo a rejected entry, show the size in use.
+      input.addEventListener("change", () => this.settleRoomInputs());
+      input.addEventListener("blur", () => {
+        // Switching to another app or tab blurs the field too. Keep the edit
+        // open then, so a half-typed size ("9" on the way to "9.5") doesn't
+        // become final while the user looks something up.
+        if (!document.hasFocus()) return;
+        this.settleRoomInputs();
+        planner.endRoomEdit();
+      });
     }
 
     el.snap.addEventListener("click", () => {
@@ -203,12 +211,34 @@ export class PlannerView {
     }
   }
 
-  /** Apply the room-size fields as the user types; mark rejected fields invalid. */
+  /**
+   * Apply the room-size fields as the user types. A field is marked invalid
+   * only once more typing can't fix it (Room.isPastSaving), so the "1" of
+   * "12" doesn't flash red.
+   */
   applyRoomInput() {
-    const { widthOk, depthOk } = this.planner.resizeRoom(this.el.roomWidth.value, this.el.roomDepth.value);
-    this.el.roomWidth.setAttribute("aria-invalid", String(!widthOk));
-    this.el.roomDepth.setAttribute("aria-invalid", String(!depthOk));
+    const { roomWidth, roomDepth } = this.el;
+    this.planner.resizeRoom(roomWidth.value, roomDepth.value);
+    for (const input of [roomWidth, roomDepth]) {
+      // badInput: text the browser can't read as a number (its value reads as "").
+      const flagged = input.validity.badInput || Room.isPastSaving(input.value);
+      input.setAttribute("aria-invalid", String(flagged));
+    }
     this.commit();
+  }
+
+  /**
+   * Commit what was typed in the room fields (Enter, or leaving a field). A
+   * side whose final value is rejected goes back to its size before the edit
+   * (Planner.settleRoomEdit); then both fields show the size in use.
+   *
+   * Side effects: may resize the room, re-render and save.
+   */
+  settleRoomInputs() {
+    const { roomWidth, roomDepth } = this.el;
+    const { widthReverted, depthReverted } = this.planner.settleRoomEdit(roomWidth.value, roomDepth.value);
+    this.resetRoomInputs();
+    if (widthReverted || depthReverted) this.commit();
   }
 
   /** Put the room size in use back into both fields and clear invalid marks. */

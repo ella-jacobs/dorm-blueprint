@@ -197,6 +197,49 @@ test("endRoomEdit makes the clamped positions final", () => {
   assert.deepEqual({ x: desk.x, y: desk.y }, { x: 78, y: 300 });
 });
 
+test("a rejected room size typed digit by digit leaves the room as it was", () => {
+  const p = new Planner({ room: new Room(11, 14) }); // 132 × 168
+  const desk = p.addPiece("Desk", 42, 24).item;
+  p.dragTo(desk.id, 84, 120);
+  p.beginRoomEdit();
+  for (const typed of ["5", "50", "500", "5000"]) p.resizeRoom(typed, "14");
+  assert.equal(p.room.widthFt, 50, "the valid prefixes 5 and 50 apply while typing");
+  assert.deepEqual(p.settleRoomEdit("5000", "14"), { widthReverted: true, depthReverted: false });
+  assert.equal(p.room.widthFt, 11, "back to the size before the edit");
+  assert.equal(p.room.depthFt, 14);
+  assert.deepEqual({ x: desk.x, y: desk.y }, { x: 84, y: 120 }, "furniture back where it was");
+});
+
+test("settleRoomEdit keeps a valid final size", () => {
+  const p = new Planner({ room: new Room(11, 14) });
+  p.beginRoomEdit();
+  p.resizeRoom("1", "14");
+  p.resizeRoom("12", "14");
+  assert.deepEqual(p.settleRoomEdit("12", "14"), { widthReverted: false, depthReverted: false });
+  assert.equal(p.room.widthFt, 12);
+});
+
+test("settleRoomEdit outside a room edit changes nothing", () => {
+  const p = new Planner({ room: new Room(11, 14) });
+  p.resizeRoom("50", "14");
+  assert.deepEqual(p.settleRoomEdit("5000", "14"), { widthReverted: false, depthReverted: false });
+  assert.equal(p.room.widthFt, 50);
+});
+
+test("beginRoomEdit while an edit is open keeps the original starting point", () => {
+  // The field regains focus after switching windows: that isn't a new edit.
+  const p = new Planner({ room: new Room(30, 30) });
+  const desk = p.addPiece("Desk", 42, 24).item;
+  p.dragTo(desk.id, 240, 300);
+  p.beginRoomEdit();
+  p.resizeRoom("9", "30");
+  p.beginRoomEdit();
+  p.resizeRoom("90", "30"); // over the limit: room stays 9 ft
+  p.settleRoomEdit("90", "30");
+  assert.equal(p.room.widthFt, 30);
+  assert.deepEqual({ x: desk.x, y: desk.y }, { x: 240, y: 300 });
+});
+
 test("a piece added during a room edit is clamped from its own position", () => {
   const p = new Planner({ room: new Room(30, 30) });
   p.beginRoomEdit();

@@ -35,8 +35,12 @@ export class Planner {
     this.snapEnabled = snapEnabled;
     /** @type {number|null} id of the selected piece; selection is not saved */
     this.selectedId = null;
-    /** @type {Map<number, {x: number, y: number}>|null} piece positions when the current room edit began */
-    this.roomEditOrigins = null;
+    /**
+     * The open room edit, if any: the room size and every piece's position
+     * when it began (see beginRoomEdit).
+     * @type {{widthFt: number, depthFt: number, origins: Map<number, {x: number, y: number}>}|null}
+     */
+    this.roomEdit = null;
     this.items.forEach((it) => it.clampInto(this.room));
   }
 
@@ -204,21 +208,52 @@ export class Planner {
    * gains focus). The room resizes on every keystroke, so typing "30" briefly
    * applies 3 ft; until endRoomEdit(), resizeRoom() clamps each piece from
    * where it stood here, so a size passed through on the way isn't permanent.
+   * Does nothing if an edit is already open: the field getting focus back
+   * after the window did isn't a new edit.
    *
-   * Side effects: records every piece's position.
+   * Side effects: records the room size and every piece's position.
    */
   beginRoomEdit() {
-    this.roomEditOrigins = new Map(this.items.map((it) => [it.id, { x: it.x, y: it.y }]));
+    if (this.roomEdit) return;
+    this.roomEdit = {
+      widthFt: this.room.widthFt,
+      depthFt: this.room.depthFt,
+      origins: new Map(this.items.map((it) => [it.id, { x: it.x, y: it.y }])),
+    };
+  }
+
+  /**
+   * Commit what was typed (PlannerView calls this when a room-size field's
+   * value is committed). A side whose final value isn't a valid size goes
+   * back to its size when the edit began: typing "5000" applies "5" and "50"
+   * on the way, and without this the room would stay 50 ft.
+   *
+   * @param {unknown} widthRaw  the width field's final value
+   * @param {unknown} depthRaw  the depth field's final value
+   * @returns {{widthReverted: boolean, depthReverted: boolean}} which sides went back
+   * Side effects: may resize the room and move pieces back toward where they
+   * stood when the edit began. The edit stays open. Outside an edit, nothing.
+   */
+  settleRoomEdit(widthRaw, depthRaw) {
+    const edit = this.roomEdit;
+    if (!edit) return { widthReverted: false, depthReverted: false };
+    const widthReverted = !Room.isValidFeet(widthRaw) && this.room.widthFt !== edit.widthFt;
+    const depthReverted = !Room.isValidFeet(depthRaw) && this.room.depthFt !== edit.depthFt;
+    if (widthReverted || depthReverted) {
+      this.resizeRoom(widthReverted ? edit.widthFt : this.room.widthFt,
+        depthReverted ? edit.depthFt : this.room.depthFt);
+    }
+    return { widthReverted, depthReverted };
   }
 
   /**
    * Finish a live room edit (the field lost focus): the positions the last
    * resize produced become final.
    *
-   * Side effects: forgets the positions recorded by beginRoomEdit().
+   * Side effects: forgets what beginRoomEdit() recorded.
    */
   endRoomEdit() {
-    this.roomEditOrigins = null;
+    this.roomEdit = null;
   }
 
   /**
@@ -235,7 +270,7 @@ export class Planner {
     const result = this.room.resize(widthFt, depthFt);
     for (const item of this.items) {
       // A piece added mid-edit has no recorded origin; it starts from where it is.
-      const origin = this.roomEditOrigins?.get(item.id) ?? item;
+      const origin = this.roomEdit?.origins.get(item.id) ?? item;
       item.moveTo(origin.x, origin.y, this.room);
     }
     return result;
