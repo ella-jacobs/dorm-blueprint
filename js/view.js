@@ -27,10 +27,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const STAGE_FRAME_PX = 2;
 
 /*
- * Dimension-line spacing, in pixels; the values are the original drawing's.
- * The top and right pairs differ because the depth label is rotated 90° to
- * read along its line, so its anchor isn't placed the way the width label's
- * baseline is.
+ * Dimension-line spacing, in pixels. All four values are the original
+ * drawing's spacing, kept as is; the right-hand pair sits further out than
+ * the top pair. The depth label is rotated 90° about its anchor point, so
+ * its letters run down the line and rise away from the room.
  */
 /** Gap from the top wall up to the width dimension line. */
 const DIM_LINE_GAP_PX = 14;
