@@ -35,7 +35,10 @@ export const MIN_PIECE_IN = 1;
 /** Largest accepted furniture side, in inches: no piece can exceed the largest room. */
 export const MAX_PIECE_IN = MAX_ROOM_FT * INCHES_PER_FOOT;
 
-/** Longest furniture name kept; longer names are cut so labels stay inside their boxes. */
+/**
+ * Longest furniture name kept, so labels and the Selected panel stay short.
+ * It doesn't guarantee a fit: a long name on a small piece is clipped by CSS.
+ */
 export const MAX_NAME_LENGTH = 40;
 
 /** Name used when a custom piece is added with a blank name. */
