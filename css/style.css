@@ -81,11 +81,13 @@ text { font-family: "SF Mono", ui-monospace, monospace; fill: var(--ink); }
   background: rgba(120, 200, 255, .08); color: var(--ink);
   font-size: 9px; line-height: 1.1; display: flex; align-items: center; justify-content: center;
   text-align: center; cursor: grab; touch-action: none; user-select: none; padding: 1px; border-radius: 2px;
-  /* A long name on a small piece is clipped to the piece instead of spilling
-     over its neighbours and the walls; the Selected panel shows it in full. */
+  /* A label too big for its piece is clipped to the piece instead of spilling
+     over its neighbours and the walls; the Selected panel shows it in full.
+     "safe" keeps the start of the label in view rather than clipping both
+     ends (browsers without it keep plain centering from the line above). */
   overflow: hidden;
+  align-items: safe center; justify-content: safe center;
 }
-.piece > span { overflow-wrap: anywhere; }
 .piece small { opacity: .7; font-size: 8px; }
 .piece.rug { background: rgba(120, 200, 255, .03); border-style: dashed; }
 .piece.round { border-radius: 50%; }
