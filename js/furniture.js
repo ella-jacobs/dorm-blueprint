@@ -54,6 +54,24 @@ export class FurnitureItem {
     return rotatedSize(this.w, this.h, this.rot);
   }
 
+  /** @returns {{w: number, h: number}} footprint after rotation, rounded to whole inches for display */
+  get roundedSize() {
+    const { w, h } = this.size;
+    return { w: Math.round(w), h: Math.round(h) };
+  }
+
+  /**
+   * The size shown on the sheet and in the Selected panel: the footprint as
+   * drawn, width (left to right) × depth (top to bottom), so both places and
+   * the custom-piece W / D fields read the same way.
+   *
+   * @returns {string} e.g. "42×24″"
+   */
+  get sizeLabel() {
+    const { w, h } = this.roundedSize;
+    return `${w}×${h}″`;
+  }
+
   /** @returns {{x: number, y: number, w: number, h: number}} footprint rect in room coordinates */
   get rect() {
     const { w, h } = this.size;

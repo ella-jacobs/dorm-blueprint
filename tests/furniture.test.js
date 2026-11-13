@@ -77,6 +77,16 @@ test("fitsIn reflects the current orientation", () => {
   assert.equal(long.fitsIn(r), true);
 });
 
+test("sizeLabel gives the footprint as drawn, width × depth in whole inches", () => {
+  const desk = new FurnitureItem({ id: 1, name: "Desk", w: 42, h: 24 });
+  assert.equal(desk.sizeLabel, "42×24″");
+  desk.rotate(room());
+  assert.equal(desk.sizeLabel, "24×42″", "a quarter turn swaps the sides");
+  const fridge = new FurnitureItem({ id: 2, name: "Mini fridge", w: 19.4, h: 17.5 });
+  assert.equal(fridge.sizeLabel, "19×18″");
+  assert.deepEqual(fridge.roundedSize, { w: 19, h: 18 });
+});
+
 test("toJSON contains only the saved fields", () => {
   const it = new FurnitureItem({ id: 3, name: "Desk", w: 42, h: 24, rot: 90, x: 6, y: 12 });
   assert.deepEqual(it.toJSON(), { id: 3, name: "Desk", w: 42, h: 24, rot: 90, x: 6, y: 12 });

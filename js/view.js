@@ -400,10 +400,8 @@ export class PlannerView {
       });
 
       // textContent, never innerHTML: names are user-typed and come back from storage.
-      const short = Math.round(Math.min(item.w, item.h));
-      const long = Math.round(Math.max(item.w, item.h));
       const size = document.createElement("small");
-      size.textContent = `${short}×${long}″`;
+      size.textContent = item.sizeLabel;
       // One inline wrapper so the <br> breaks the line (a bare <br> inside the
       // flex container would just be another flex item).
       const label = document.createElement("span");
@@ -432,7 +430,6 @@ export class PlannerView {
       readout.replaceChildren(muted);
       return;
     }
-    const { w, h } = item.size;
     const gap = this.planner.clearancesOf(item);
     const label = (text) => {
       const span = document.createElement("span");
@@ -444,7 +441,7 @@ export class PlannerView {
     name.textContent = item.name;
     const inches = (n) => `${n.toFixed(0)}″`;
     readout.replaceChildren(
-      name, ` — ${Math.round(w)}×${Math.round(h)}″`, document.createElement("br"),
+      name, ` — ${item.sizeLabel}`, document.createElement("br"),
       label("left wall:"), ` ${inches(gap.left)} · `, label("right:"), ` ${inches(gap.right)}`,
       document.createElement("br"),
       label("top wall:"), ` ${inches(gap.top)} · `, label("bottom:"), ` ${inches(gap.bottom)}`,
