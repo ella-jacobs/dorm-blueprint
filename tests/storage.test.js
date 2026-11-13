@@ -88,6 +88,45 @@ test("a write that starts failing later flips available to false", () => {
   assert.equal(store.available, false);
 });
 
-test("default constructor works where localStorage is missing", () => {
-  assert.doesNotThrow(() => new LayoutStore());
+/**
+ * Run fn with globalThis.localStorage replaced by the given property
+ * descriptor, then put the original back (Node 25+ defines its own
+ * localStorage, and reading it without --localstorage-file prints a warning).
+ *
+ * @param {PropertyDescriptor} descriptor  stand-in for the global
+ * @param {() => void} fn
+ */
+function withGlobalLocalStorage(descriptor, fn) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, ...descriptor });
+  try {
+    fn();
+  } finally {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  }
+}
+
+test("default constructor: reading window.localStorage throws (blocked site data) -> unavailable", () => {
+  withGlobalLocalStorage({ get() { throw new Error("SecurityError"); } }, () => {
+    const store = new LayoutStore();
+    assert.equal(store.available, false);
+    assert.equal(store.load(), null);
+  });
+});
+
+test("default constructor: no localStorage global -> unavailable", () => {
+  withGlobalLocalStorage({ value: undefined }, () => {
+    assert.equal(new LayoutStore().available, false);
+  });
+});
+
+test("default constructor uses the global localStorage when it works", () => {
+  const mem = new MemoryStorage();
+  withGlobalLocalStorage({ value: mem }, () => {
+    const store = new LayoutStore();
+    assert.equal(store.available, true);
+    store.save({ version: 2 });
+    assert.equal(mem.getItem(STORAGE_KEY), JSON.stringify({ version: 2 }));
+  });
 });
