@@ -1,0 +1,15 @@
+{
+  "name": "dorm-blueprint",
+  "version": "1.0.0",
+  "description": "To-scale dorm room planner: type your room size, drag in furniture, see what fits.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
