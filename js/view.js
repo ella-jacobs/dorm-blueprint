@@ -212,6 +212,8 @@ export class PlannerView {
    * Keyboard: R rotates, Delete/Backspace removes, arrows nudge (Shift = larger step).
    *
    * @param {KeyboardEvent} e
+   * Side effects: may change the selected piece, re-render and save; calls
+   * preventDefault only for keys it actually handles.
    */
   handleKey(e) {
     // Leave typing and browser shortcuts alone (Cmd+R must reload, not rotate).
@@ -255,8 +257,11 @@ export class PlannerView {
 
   /**
    * Move the dragged piece by the pointer's travel, converted to inches.
+   * Measured from the drag's start (not the last event) so snapping never
+   * accumulates rounding error.
    *
    * @param {PointerEvent} e
+   * Side effects: moves the piece and re-renders; saving waits for endDrag.
    */
   moveDrag(e) {
     if (!this.drag) return;

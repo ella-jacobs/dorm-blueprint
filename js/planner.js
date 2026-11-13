@@ -146,7 +146,12 @@ export class Planner {
     return true;
   }
 
-  /** @returns {boolean} whether a piece was selected (and rotated) */
+  /**
+   * Turn the selected piece a quarter turn clockwise (kept inside the walls).
+   *
+   * @returns {boolean} whether a piece was selected (and rotated)
+   * Side effects: mutates the selected piece's rot and possibly x / y.
+   */
   rotateSelected() {
     const item = this.selected;
     if (!item) return false;
@@ -154,7 +159,12 @@ export class Planner {
     return true;
   }
 
-  /** @returns {boolean} whether a piece was selected (and removed) */
+  /**
+   * Delete the selected piece.
+   *
+   * @returns {boolean} whether a piece was selected (and removed)
+   * Side effects: removes it from items and clears the selection.
+   */
   removeSelected() {
     if (!this.selected) return false;
     this.items = this.items.filter((it) => it.id !== this.selectedId);
@@ -162,13 +172,21 @@ export class Planner {
     return true;
   }
 
-  /** Remove every piece. Room size and snap setting are kept. */
+  /**
+   * Remove every piece. Room size, snap setting and nextId are kept.
+   * Side effects: empties items and clears the selection.
+   */
   clear() {
     this.items = [];
     this.selectedId = null;
   }
 
-  /** @returns {boolean} the new snap setting */
+  /**
+   * Switch drag snapping between the SNAP_GRID_IN grid and whole inches.
+   *
+   * @returns {boolean} the new snap setting
+   * Side effects: flips snapEnabled (saved with the layout).
+   */
   toggleSnap() {
     this.snapEnabled = !this.snapEnabled;
     return this.snapEnabled;
@@ -180,7 +198,8 @@ export class Planner {
    *
    * @param {unknown} widthFt
    * @param {unknown} depthFt
-   * @returns {{widthOk: boolean, depthOk: boolean}}
+   * @returns {{widthOk: boolean, depthOk: boolean}} which sides were accepted
+   * Side effects: mutates the room and may move every piece.
    */
   resizeRoom(widthFt, depthFt) {
     const result = this.room.resize(widthFt, depthFt);

@@ -36,9 +36,9 @@ export function parseDimension(raw, min, max) {
 /**
  * Round a value to the nearest multiple of a step.
  *
- * @param {number} value
- * @param {number} step  positive grid size
- * @returns {number}
+ * @param {number} value  any finite number
+ * @param {number} step   positive grid size
+ * @returns {number} the nearest multiple of step (never -0)
  */
 export function snapTo(value, step) {
   // `|| 0` turns -0 (from rounding small negatives) into 0 so it never prints as "-0".
@@ -78,7 +78,13 @@ export function rotatedSize(w, h, rot) {
  * axis (top/left wall), so it at least starts at a wall and the overflow is
  * visible; the caller flags it as oversized.
  *
- * @returns {{x: number, y: number}}
+ * @param {number} x      desired left edge, inches (may be outside the room)
+ * @param {number} y      desired top edge, inches
+ * @param {number} w      footprint width (already rotated), inches
+ * @param {number} h      footprint depth (already rotated), inches
+ * @param {number} roomW  room width, inches
+ * @param {number} roomD  room depth, inches
+ * @returns {{x: number, y: number}} the nearest in-room position
  */
 export function clampPosition(x, y, w, h, roomW, roomD) {
   return {
@@ -89,7 +95,12 @@ export function clampPosition(x, y, w, h, roomW, roomD) {
 
 /**
  * Which orientation, if any, lets a w×h piece fit in the room.
+ * An exact fit (piece side equal to the wall) counts as fitting.
  *
+ * @param {number} w      unrotated width, inches
+ * @param {number} h      unrotated depth, inches
+ * @param {number} roomW  room width, inches
+ * @param {number} roomD  room depth, inches
  * @returns {0|90|null} 0 if it fits as given, 90 if only turned, null if neither
  */
 export function fitOrientation(w, h, roomW, roomD) {
@@ -111,8 +122,12 @@ export function rectsOverlap(a, b) {
 }
 
 /**
- * Distance from each side of a rect to the matching wall.
+ * Distance from each side of a rect to the matching wall. Negative only when
+ * the rect is wider or deeper than the room (an oversized piece).
  *
+ * @param {{x:number,y:number,w:number,h:number}} rect  footprint, inches
+ * @param {number} roomW  room width, inches
+ * @param {number} roomD  room depth, inches
  * @returns {{left: number, right: number, top: number, bottom: number}} inches
  */
 export function wallClearances(rect, roomW, roomD) {
