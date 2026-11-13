@@ -65,7 +65,7 @@ index.html ──loads──> js/main.js  (boot: wires the three layers together
 | Saved data is corrupted JSON, wrong types, missing fields, NaN/Infinity, duplicate ids, ids too large to count up from (`1e20`), rotation like 45 or -90 | Sanitized field by field; bad items dropped, ids above `MAX_ITEM_ID` treated as missing and reassigned, rotation normalized to 0/90/180/270; whole blob unusable -> start fresh | `migrateLayout` | schema |
 | Saved data from the original version (unversioned, different key) | Read from the legacy key and migrated to schema v2 | `migrateLayout`, `LayoutStore` | schema, storage |
 | `localStorage` unavailable (private mode, blocked cookies, quota full) — access itself can throw | Every access is wrapped; the app runs normally and shows "saving is off" | `LayoutStore` | storage |
-| Furniture names containing HTML | Rendered with `textContent`, never `innerHTML`; a strict Content-Security-Policy (`default-src 'self'`) would block injected inline script as a second line of defense | `PlannerView`, `index.html` | (manual) |
+| Furniture names containing HTML | Rendered with `textContent`, never `innerHTML`; a strict Content-Security-Policy (`default-src 'self'`) also blocks injected inline script, as a second line of defense | `PlannerView`, `index.html` | (manual) |
 | Long name on a small piece (a 40-character name on a 12″ fan) | Clipped to the piece's box, keeping the start of the label in view, instead of spilling over other pieces and the walls; words aren't split, and the Selected panel shows the full name | `.piece` in `css/style.css` | (manual) |
 | `index.html` opened from disk (`file://`, e.g. double-clicked after a ZIP download) | Browsers block the ES modules, so the planner can't start; a classic script that still runs there shows a note explaining how to serve the folder | `js/file-warning.js`, `#fileWarning` | (manual) |
 | Window resize / phone width | Scale is recomputed from the available width on resize; a room too big for the screen scrolls inside its own frame, never the page | `computeScale`, `PlannerView` | geometry |
@@ -94,3 +94,8 @@ index.html ──loads──> js/main.js  (boot: wires the three layers together
    and the "saving is off" note shows only if storage is actually blocked.
 6. Narrow the window to phone width: the panel wraps under the sheet, no
    sideways page scroll.
+7. Add a Twin XL bed, then a custom 60 × 96 "area rug" (press Enter in the
+   depth field to add it): the bed is still drawn over the rug and can be
+   dragged, even with the rug selected.
+8. Open `index.html` straight from Finder: a red note explains the page has
+   to be served, and how.
