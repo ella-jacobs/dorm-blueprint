@@ -13,12 +13,29 @@ import { Planner } from "./planner.js";
 import { PlannerView } from "./view.js";
 
 /**
+ * Rebuild the planner from storage. migrateLayout() sanitizes every field,
+ * so this isn't expected to throw; if a bug ever let a bad save through,
+ * starting with an empty room beats leaving a blank page until the user
+ * clears site data.
+ *
+ * @param {LayoutStore} store
+ * @returns {Planner} the saved layout, or a fresh planner
+ */
+function restorePlanner(store) {
+  try {
+    return Planner.fromLayout(store.load());
+  } catch {
+    return new Planner();
+  }
+}
+
+/**
  * Boot the app.
  * Side effects: reads/writes localStorage (if available), builds the UI.
  */
 function main() {
   const store = new LayoutStore();
-  const planner = Planner.fromLayout(store.load());
+  const planner = restorePlanner(store);
   const view = new PlannerView({
     planner,
     onChange: () => {
