@@ -65,6 +65,7 @@ index.html ──loads──> js/main.js  (boot: wires the three layers together
 | Furniture names containing HTML | Rendered with `textContent`, never `innerHTML` | `PlannerView` | (manual) |
 | Window resize / phone width | Scale is recomputed from the available width on resize; a room too big for the screen scrolls inside its own frame, never the page | `computeScale`, `PlannerView` | geometry |
 | Keyboard shortcuts while typing, or with Cmd/Ctrl held | Ignored, so typing "r" in a name field or Cmd+R (reload) doesn't rotate | `PlannerView` | (manual) |
+| No mouse (keyboard or screen reader) | Every piece is a focusable button named with its size and any overlap / too-big flag; Tab onto a piece selects it, and focus survives each redraw (after Delete it waits on the furniture layer, so the next Tab reaches the first piece) | `PlannerView.drawFurniture` / `selectPieceFrom` | (manual) |
 
 ## Manual test checklist (browser-only behavior)
 
@@ -73,7 +74,9 @@ index.html ──loads──> js/main.js  (boot: wires the three layers together
 2. Drag a piece hard past each wall and release outside the sheet: it stops at
    the wall and the drag ends cleanly.
 3. Select a piece, press R, Delete, and the arrow keys (Shift = 6″ steps).
-   Click into a text field and press R: nothing rotates.
+   Click into a text field and press R: nothing rotates. Without the mouse,
+   Tab from the reset button onto a piece: it is selected, and R and the
+   arrow keys act on it.
 4. Type `0`, `-4` and `5000` into room width one key at a time, pressing Tab
    after each: the field turns red once the value can't become valid (at
    `500` for `5000`), and after Tab the room and the field are back to the

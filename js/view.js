@@ -157,6 +157,9 @@ export class PlannerView {
     el.furnitureLayer.addEventListener("pointerup", (e) => this.endDrag(e));
     el.furnitureLayer.addEventListener("pointercancel", (e) => this.endDrag(e));
     el.furnitureLayer.addEventListener("lostpointercapture", (e) => this.endDrag(e));
+    // Each piece is focusable (see drawFurniture); Tab onto one selects it,
+    // so R, Delete and the arrows work without a mouse.
+    el.furnitureLayer.addEventListener("focusin", (e) => this.selectPieceFrom(e));
     el.stageWrap.addEventListener("pointerdown", (e) => {
       // A press on empty floor clears the selection (but not a second finger mid-drag).
       if (this.drag || e.target.closest(".piece")) return;
@@ -255,7 +258,24 @@ export class PlannerView {
   }
 
   /**
-   * Keyboard: R rotates, Delete/Backspace removes, arrows nudge (Shift = larger step).
+   * Select the piece an event came from: one that just got keyboard focus,
+   * or was activated with Enter / Space.
+   *
+   * @param {Event} e  focusin or keydown from inside the furniture layer
+   * Side effects: selects the piece and re-renders, unless it is already
+   * selected (render() re-focuses the selected piece, which fires focusin
+   * again; this check is what stops that from looping).
+   */
+  selectPieceFrom(e) {
+    const id = Number(e.target.closest(".piece")?.dataset.id);
+    if (!id || id === this.planner.selectedId) return;
+    this.planner.select(id);
+    this.render();
+  }
+
+  /**
+   * Keyboard: R rotates, Delete/Backspace removes, arrows nudge (Shift = larger
+   * step), Enter / Space selects the focused piece.
    *
    * @param {KeyboardEvent} e
    * Side effects: may change the selected piece, re-render and save; calls
@@ -279,6 +299,9 @@ export class PlannerView {
       const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
       planner.nudgeSelected(dx, dy);
       this.commit();
+    } else if ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".piece")) {
+      e.preventDefault(); // Space would scroll the page
+      this.selectPieceFrom(e);
     }
   }
 
@@ -420,32 +443,49 @@ export class PlannerView {
     Object.assign(furnitureLayer.style, { left: `${ox}px`, top: `${oy}px`, width: `${roomW}px`, height: `${roomD}px` });
   }
 
-  /** Draw one positioned <div> per piece, flagged if it overlaps or doesn't fit. */
+  /**
+   * Draw one positioned <div> per piece, flagged if it overlaps or doesn't
+   * fit. Each piece is a focusable button with a spoken name, so it can be
+   * reached with Tab and read by a screen reader.
+   *
+   * Side effects: replaces every node in the furniture layer; if keyboard
+   * focus was in the layer, moves it to the selected piece (or the layer).
+   */
   drawFurniture() {
     const { planner } = this;
     const overlapping = planner.overlappingIds();
     const oversized = planner.oversizedIds();
     const nodes = planner.drawOrder().map((item) => {
       const { x, y, w, h } = item.rect;
+      const selected = item.id === planner.selectedId;
       const node = document.createElement("div");
       node.className = "piece";
       node.classList.toggle("rug", item.isRug);
       node.classList.toggle("round", item.isRound);
-      node.classList.toggle("sel", item.id === planner.selectedId);
+      node.classList.toggle("sel", selected);
       node.classList.toggle("overlap", overlapping.has(item.id) || oversized.has(item.id));
       node.dataset.id = String(item.id);
+      node.tabIndex = 0;
+      node.setAttribute("role", "button");
+      node.setAttribute("aria-pressed", String(selected));
+      const size = item.roundedSize;
+      const flags = [
+        overlapping.has(item.id) ? "overlapping another piece" : "",
+        oversized.has(item.id) ? "too big for the room" : "",
+      ].filter(Boolean);
+      node.setAttribute("aria-label", [item.name, `${size.w} by ${size.h} inches`, ...flags].join(", "));
       Object.assign(node.style, {
         left: `${x * this.pxPerIn}px`, top: `${y * this.pxPerIn}px`,
         width: `${w * this.pxPerIn}px`, height: `${h * this.pxPerIn}px`,
       });
 
       // textContent, never innerHTML: names are user-typed and come back from storage.
-      const size = document.createElement("small");
-      size.textContent = item.sizeLabel;
+      const sizeText = document.createElement("small");
+      sizeText.textContent = item.sizeLabel;
       // One inline wrapper so the <br> breaks the line (a bare <br> inside the
       // flex container would just be another flex item).
       const label = document.createElement("span");
-      label.append(item.name, document.createElement("br"), size);
+      label.append(item.name, document.createElement("br"), sizeText);
       node.appendChild(label);
 
       if (item.isBed) {
@@ -456,7 +496,14 @@ export class PlannerView {
       }
       return node;
     });
-    this.el.furnitureLayer.replaceChildren(...nodes);
+    // Replacing the nodes drops keyboard focus. Put it back on the selected
+    // piece so Tab, R and the arrows keep working; with nothing selected (the
+    // piece was just deleted), park it on the layer so the next Tab reaches
+    // the first piece instead of the top of the page.
+    const layer = this.el.furnitureLayer;
+    const hadFocus = layer.contains(document.activeElement);
+    layer.replaceChildren(...nodes);
+    if (hadFocus) (layer.querySelector(".piece.sel") ?? layer).focus({ preventScroll: true });
   }
 
   /** Fill the "Selected" panel: name, footprint, and distance to each wall. */

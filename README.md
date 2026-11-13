@@ -12,7 +12,7 @@ A to-scale dorm room planner in the browser: type your room's dimensions, drag i
 
 - **Room to scale.** Enter width and depth in feet; the room is drawn as a blueprint with a one-foot grid and dimension lines, scaled to fit the window.
 - **Furniture catalog.** Twin, Twin XL, Full and Queen beds, desk, drawers, shelf and fan, plus custom pieces (mini fridge, futon, rug…) sized in inches.
-- **Drag, rotate, nudge.** Drag to place (snaps to a 6″ grid, or 1″ steps with snap off), `R` rotates, `Delete` removes, arrow keys nudge 1″ (`Shift` for 6″).
+- **Drag, rotate, nudge.** Drag to place (snaps to a 6″ grid, or 1″ steps with snap off), `R` rotates, `Delete` removes, arrow keys nudge 1″ (`Shift` for 6″). Without a mouse, `Tab` selects each piece in turn.
 - **Checks as you go.** Pieces that overlap, or that no longer fit after you shrink the room, turn red. Rugs never count as overlapping. The selected piece shows its distance to every wall.
 - **Saved in your browser** (localStorage). No account, no server.
 
