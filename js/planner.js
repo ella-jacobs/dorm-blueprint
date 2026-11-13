@@ -23,14 +23,15 @@ export class Planner {
    * @param {object} [state]
    * @param {Room}   [state.room]         defaults to DEFAULT_ROOM_FT
    * @param {FurnitureItem[]} [state.items]
-   * @param {number} [state.nextId]       next id to hand out (must exceed every item id)
+   * @param {number} [state.nextId]       next id to hand out; raised above every item id if lower
    * @param {boolean} [state.snapEnabled] snap drags to SNAP_GRID_IN
    * Side effects: clamps every item into the room.
    */
   constructor({ room, items = [], nextId, snapEnabled = true } = {}) {
     this.room = room ?? new Room(DEFAULT_ROOM_FT.width, DEFAULT_ROOM_FT.depth);
     this.items = items;
-    this.nextId = nextId ?? items.reduce((max, it) => Math.max(max, it.id), 0) + 1;
+    const maxId = items.reduce((max, it) => Math.max(max, it.id), 0);
+    this.nextId = Math.max(nextId ?? 0, maxId + 1);
     this.snapEnabled = snapEnabled;
     /** @type {number|null} id of the selected piece; selection is not saved */
     this.selectedId = null;

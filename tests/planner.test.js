@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Planner } from "../js/planner.js";
 import { Room } from "../js/room.js";
+import { FurnitureItem } from "../js/furniture.js";
 import { DEFAULT_ROOM_FT } from "../js/constants.js";
 
 /** A 10 × 10 ft (120 × 120 in) planner with snapping on. */
@@ -20,6 +21,13 @@ test("a new planner uses the default room and is empty", () => {
   assert.equal(p.room.depthFt, DEFAULT_ROOM_FT.depth);
   assert.deepEqual(p.items, []);
   assert.equal(p.selected, null);
+});
+
+test("the constructor keeps nextId above every item id", () => {
+  const items = [new FurnitureItem({ id: 7, name: "Desk", w: 42, h: 24 })];
+  const p = new Planner({ room: new Room(10, 10), items, nextId: 1 });
+  assert.equal(p.nextId, 8);
+  assert.notEqual(p.addPiece("Fan", 12, 12).item.id, 7);
 });
 
 test("addPiece centers the piece, selects it, and hands out unique ids", () => {
