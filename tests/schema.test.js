@@ -80,6 +80,23 @@ test("missing, duplicate and invalid ids are reassigned uniquely", () => {
   assert.ok(out.nextId > Math.max(...ids), "nextId beyond every id even when stored uid is stale");
 });
 
+test("a save from a newer version is read best-effort as v2", () => {
+  const out = migrateLayout({
+    version: 99, room: { widthFt: 12, depthFt: 13 }, nextId: 7, snapEnabled: false, futureField: "ignored",
+    items: [{ id: 6, name: "Desk", w: 42, h: 24, rot: 0, x: 0, y: 0 }],
+  });
+  assert.equal(out.version, SCHEMA_VERSION);
+  assert.deepEqual(out.room, { widthFt: 12, depthFt: 13 });
+  assert.equal(out.nextId, 7);
+  assert.equal(out.snapEnabled, false);
+  assert.equal("futureField" in out, false, "unknown fields are dropped");
+});
+
+test("a stored nextId above every item id is kept", () => {
+  const out = migrateLayout({ version: 2, nextId: 50, items: [{ id: 3, name: "a", w: 10, h: 10 }] });
+  assert.equal(out.nextId, 50);
+});
+
 test("items that aren't an array become an empty list", () => {
   assert.deepEqual(migrateLayout({ items: "lots" }).items, []);
   assert.deepEqual(migrateLayout({}).items, []);
