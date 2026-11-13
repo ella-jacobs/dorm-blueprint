@@ -17,6 +17,7 @@ import { Room } from "./room.js";
 import { FurnitureItem } from "./furniture.js";
 import { migrateLayout, cleanName } from "./schema.js";
 
+/** The room, its furniture, the selection and snap setting, and every rule for changing them. */
 export class Planner {
   /**
    * @param {object} [state]
@@ -72,8 +73,10 @@ export class Planner {
   }
 
   /**
+   * Look up a piece by id.
+   *
    * @param {number|null} id
-   * @returns {FurnitureItem|null}
+   * @returns {FurnitureItem|null} the piece, or null if no piece has that id
    */
   find(id) {
     return this.items.find((it) => it.id === id) ?? null;
@@ -121,7 +124,7 @@ export class Planner {
    * Drag a piece to (x, y): snapped to the grid (or whole inches), then
    * clamped inside the walls.
    *
-   * @param {number} id
+   * @param {number} id  piece to move
    * @param {number} x  unsnapped left edge, inches (may be outside the room)
    * @param {number} y  unsnapped top edge, inches
    * Side effects: moves the piece. Unknown id is a no-op.
@@ -139,7 +142,8 @@ export class Planner {
    *
    * @param {number} dx  inches
    * @param {number} dy  inches
-   * @returns {boolean} whether a piece was selected
+   * @returns {boolean} whether a piece was selected (and moved)
+   * Side effects: moves the selected piece, clamped inside the walls.
    */
   nudgeSelected(dx, dy) {
     const item = this.selected;

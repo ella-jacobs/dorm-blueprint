@@ -25,6 +25,7 @@ function browserStorage() {
   return globalThis.localStorage;
 }
 
+/** Saves and loads the layout in localStorage; reports failure through `available`, never by throwing. */
 export class LayoutStore {
   /**
    * @param {object} [options]

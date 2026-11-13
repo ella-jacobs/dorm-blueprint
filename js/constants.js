@@ -47,8 +47,10 @@ export const SNAP_GRID_IN = 6;
 /** Drag step when snapping is off: whole inches (sub-inch precision is noise at this scale). */
 export const FREE_STEP_IN = 1;
 
-/** Arrow-key nudge, and Shift+arrow nudge (matches the snap grid). */
+/** Arrow-key nudge; never snapped, so exact placement is always possible. */
 export const NUDGE_STEP_IN = 1;
+
+/** Shift+arrow nudge: one snap-grid step. */
 export const NUDGE_STEP_LARGE_IN = SNAP_GRID_IN;
 
 /** Allowed rotations, in degrees clockwise. Pieces are always axis-aligned rectangles. */
@@ -58,15 +60,18 @@ export const ROTATIONS = Object.freeze([0, 90, 180, 270]);
 export const GRID_LINE_EVERY_IN = INCHES_PER_FOOT;
 
 /**
- * Drawing scale bounds, in pixels per inch. The lower bound keeps a 60 ft room
- * legible (it scrolls inside its frame instead); the upper bound keeps a tiny
- * room from being blown up past what reads as a floor plan.
+ * Smallest drawing scale, in pixels per inch. Keeps a 60 ft room legible: past
+ * this point it scrolls inside its frame instead of shrinking further.
  */
 export const MIN_PX_PER_IN = 1.5;
+
+/** Largest drawing scale, so a tiny room isn't blown up past what reads as a floor plan. */
 export const MAX_PX_PER_IN = 9;
 
-/** Largest drawn room area in pixels, before margins; the scale is chosen to fit inside it. */
+/** Widest the room is drawn, in pixels before margins; the scale is chosen to fit. */
 export const MAX_ROOM_WIDTH_PX = 600;
+
+/** Tallest the room is drawn, in pixels before margins. */
 export const MAX_ROOM_HEIGHT_PX = 430;
 
 /** Space around the room on the sheet for the dimension lines and labels. */
@@ -81,7 +86,11 @@ export const SCHEMA_VERSION = 2;
 /** localStorage key for the current schema. */
 export const STORAGE_KEY = "dorm-blueprint:layout";
 
-/** Keys used by earlier versions; read once as a fallback so old layouts aren't lost. */
+/**
+ * Keys earlier versions saved under, read only when STORAGE_KEY is empty so
+ * layouts saved before the rename still load. "dorm-with-doormat-v1" is the
+ * key the original single-file app used (schema v1, see schema.js).
+ */
 export const LEGACY_STORAGE_KEYS = Object.freeze(["dorm-with-doormat-v1"]);
 
 /**

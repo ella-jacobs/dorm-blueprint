@@ -13,10 +13,14 @@ import { clampPosition, normalizeRotation, rotatedSize, parseDimension } from ".
 /** Name patterns that change how a piece behaves or is drawn. */
 const RUG_PATTERN = /rug/i;   // furniture sits on rugs, so they never count as overlapping
 const BED_PATTERN = /bed/i;   // beds get a headboard bar so orientation is visible
-const ROUND_PATTERN = /fan/i; // drawn as a circle
+const ROUND_PATTERN = /fan/i; // fans are drawn as circles
 
+/** One rectangular piece of furniture: identity, size, rotation and position, all in inches. */
 export class FurnitureItem {
   /**
+   * Create a piece. The position is taken as given; Planner clamps it into
+   * the room.
+   *
    * @param {object} spec
    * @param {number} spec.id    unique positive integer within a planner
    * @param {string} spec.name  display name

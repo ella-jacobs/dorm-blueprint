@@ -42,9 +42,9 @@ const HEAD_BAR_STYLE = {
 /**
  * Create an SVG element with attributes and optional text.
  *
- * @param {string} tag
- * @param {Record<string, string|number>} attrs
- * @param {string} [text]
+ * @param {string} tag  SVG tag name, e.g. "line"
+ * @param {Record<string, string|number>} attrs  attributes to set
+ * @param {string} [text]  text content (set with textContent)
  * @returns {SVGElement}
  */
 function svgEl(tag, attrs, text) {
@@ -57,13 +57,14 @@ function svgEl(tag, attrs, text) {
 /**
  * Is keyboard focus somewhere the user is typing?
  *
- * @param {Element|null} el
- * @returns {boolean}
+ * @param {Element|null} el  usually document.activeElement
+ * @returns {boolean} true for inputs, textareas, selects and contenteditable
  */
 function isTypingTarget(el) {
   return !!el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable);
 }
 
+/** Draws a Planner into index.html and turns pointer, keyboard and form input into Planner calls. */
 export class PlannerView {
   /**
    * @param {object} options

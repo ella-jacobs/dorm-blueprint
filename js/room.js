@@ -9,6 +9,7 @@
 import { INCHES_PER_FOOT, MIN_ROOM_FT, MAX_ROOM_FT } from "./constants.js";
 import { parseDimension } from "./geometry.js";
 
+/** A rectangular room, sized in feet, that gives the rest of the model its size in inches. */
 export class Room {
   /**
    * @param {number} widthFt  side-to-side size, feet, within MIN_ROOM_FT..MAX_ROOM_FT
