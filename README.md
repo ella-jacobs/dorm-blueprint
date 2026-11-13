@@ -71,6 +71,7 @@ js/main.js            entry point
 tests/*.test.js       node --test unit tests
 docs/screenshot.png   README screenshot
 DESIGN.md             design notes, edge cases, manual test checklist
+package.json          marks js/ as ES modules for node; `npm test` = `node --test`
 ```
 
 ## Deploy
