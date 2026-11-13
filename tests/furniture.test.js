@@ -27,9 +27,21 @@ test("FurnitureItem normalizes rotation and reports rotated size", () => {
 test("FurnitureItem derives rug / bed / round from the name", () => {
   const make = (name) => new FurnitureItem({ id: 1, name, w: 10, h: 10 });
   assert.equal(make("Area Rug").isRug, true);
+  assert.equal(make("rugs").isRug, true);
   assert.equal(make("Desk").isRug, false);
   assert.equal(make("Queen bed").isBed, true);
+  assert.equal(make("Bunk beds").isBed, true);
   assert.equal(make("Fan").isRound, true);
+  assert.equal(make("Box fan").isRound, true);
+});
+
+test("only whole words count, so similar names aren't misread", () => {
+  const make = (name) => new FurnitureItem({ id: 1, name, w: 10, h: 10 });
+  assert.equal(make("Bedside table").isBed, false);
+  assert.equal(make("Embedded shelf").isBed, false);
+  assert.equal(make("Rugby ball").isRug, false);
+  assert.equal(make("Shrug rack").isRug, false);
+  assert.equal(make("Fancy chair").isRound, false);
 });
 
 test("moveTo clamps to the walls when dragged outside", () => {

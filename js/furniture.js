@@ -10,10 +10,14 @@
 import { MIN_PIECE_IN, MAX_PIECE_IN } from "./constants.js";
 import { clampPosition, normalizeRotation, rotatedSize, parseDimension } from "./geometry.js";
 
-/** Name patterns that change how a piece behaves or is drawn. */
-const RUG_PATTERN = /rug/i;   // furniture sits on rugs, so they never count as overlapping
-const BED_PATTERN = /bed/i;   // beds get a headboard bar so orientation is visible
-const ROUND_PATTERN = /fan/i; // fans are drawn as circles
+/**
+ * Name patterns that change how a piece behaves or is drawn. Whole words
+ * only (singular or plural), so "Bedside table", "Rugby ball" and "Fancy
+ * chair" are ordinary pieces.
+ */
+const RUG_PATTERN = /\brugs?\b/i;   // furniture sits on rugs, so they never count as overlapping
+const BED_PATTERN = /\bbeds?\b/i;   // beds get a headboard bar so orientation is visible
+const ROUND_PATTERN = /\bfans?\b/i; // fans are drawn as circles
 
 /** One rectangular piece of furniture: identity, size, rotation and position, all in inches. */
 export class FurnitureItem {
