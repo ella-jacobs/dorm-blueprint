@@ -108,25 +108,30 @@ export class PlannerView {
       el.catalog.appendChild(button);
     }
 
-    el.wFt.addEventListener("input", () => this.applyRoomInput());
-    el.dFt.addEventListener("input", () => this.applyRoomInput());
-    // On leaving a field, show the size actually in use (drops a rejected value).
-    el.wFt.addEventListener("change", () => this.resetRoomInputs());
-    el.dFt.addEventListener("change", () => this.resetRoomInputs());
+    for (const input of [el.wFt, el.dFt]) {
+      // Focus to blur is one live room edit: the room follows every keystroke,
+      // but sizes passed through on the way ("3" while typing "30") don't
+      // move furniture for good. See Planner.beginRoomEdit.
+      input.addEventListener("focus", () => planner.beginRoomEdit());
+      input.addEventListener("input", () => this.applyRoomInput());
+      // On leaving a field, show the size actually in use (drops a rejected value).
+      input.addEventListener("change", () => this.resetRoomInputs());
+      input.addEventListener("blur", () => planner.endRoomEdit());
+    }
 
     el.snap.addEventListener("click", () => {
-      this.planner.toggleSnap();
+      planner.toggleSnap();
       this.updateSnapLabel();
       this.onChange();
     });
     el.reset.addEventListener("click", () => {
       if (!window.confirm("Clear all furniture?")) return;
-      this.planner.clear();
+      planner.clear();
       this.commit();
     });
     el.cAdd.addEventListener("click", () => this.addCustomPiece());
-    el.rotate.addEventListener("click", () => { if (this.planner.rotateSelected()) this.commit(); });
-    el.del.addEventListener("click", () => { if (this.planner.removeSelected()) this.commit(); });
+    el.rotate.addEventListener("click", () => { if (planner.rotateSelected()) this.commit(); });
+    el.del.addEventListener("click", () => { if (planner.removeSelected()) this.commit(); });
 
     el.furn.addEventListener("pointerdown", (e) => this.startDrag(e));
     el.furn.addEventListener("pointermove", (e) => this.moveDrag(e));
@@ -135,7 +140,7 @@ export class PlannerView {
     el.furn.addEventListener("lostpointercapture", () => this.endDrag());
     el.stageWrap.addEventListener("pointerdown", (e) => {
       if (!e.target.closest(".piece")) {
-        this.planner.select(null);
+        planner.select(null);
         this.render();
       }
     });
@@ -240,15 +245,20 @@ export class PlannerView {
    * Begin dragging the piece under the pointer.
    *
    * @param {PointerEvent} e
-   * Side effects: selects the piece; captures the pointer on the furniture
-   * layer (a node that survives re-renders) so the drag keeps tracking even
-   * when the pointer leaves the room.
+   * Side effects: ends any live room edit by blurring the focused field;
+   * selects the piece; captures the pointer on the furniture layer (a node
+   * that survives re-renders) so the drag keeps tracking even when the
+   * pointer leaves the room.
    */
   startDrag(e) {
     const node = e.target.closest(".piece");
     if (!node) return;
     const item = this.planner.find(Number(node.dataset.id));
     if (!item) return;
+    // End any room edit first, or the next keystroke would put this piece back
+    // where the edit began. A mouse press moves focus off the field by itself;
+    // a touch drag isn't guaranteed to, so blur explicitly.
+    if (isTypingTarget(document.activeElement)) document.activeElement.blur();
     this.planner.select(item.id);
     this.drag = { id: item.id, startX: e.clientX, startY: e.clientY, originX: item.x, originY: item.y };
     this.el.furn.setPointerCapture(e.pointerId);

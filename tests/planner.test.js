@@ -146,6 +146,47 @@ test("resizeRoom ignores zero, negative, non-numeric and huge input", () => {
   }
 });
 
+test("outside a room edit, shrinking the room moves pieces for good", () => {
+  const p = new Planner({ room: new Room(30, 30) }); // 360 × 360
+  const desk = p.addPiece("Desk", 42, 24).item;
+  p.dragTo(desk.id, 240, 300);
+  p.resizeRoom("3", "30");
+  p.resizeRoom("30", "30");
+  assert.deepEqual({ x: desk.x, y: desk.y }, { x: 0, y: 300 });
+});
+
+test("typing a room size digit by digit doesn't leave pieces pinned to the corner", () => {
+  const p = new Planner({ room: new Room(30, 30) }); // 360 × 360
+  const desk = p.addPiece("Desk", 42, 24).item;
+  p.dragTo(desk.id, 240, 300);
+  p.beginRoomEdit();
+  p.resizeRoom("3", "30"); // first keystroke of "30": a 36-inch-wide room
+  assert.equal(desk.x, 0, "clamped while the room is tiny");
+  p.resizeRoom("30", "30"); // second keystroke
+  assert.deepEqual({ x: desk.x, y: desk.y }, { x: 240, y: 300 }, "back where it was");
+  p.endRoomEdit();
+});
+
+test("endRoomEdit makes the clamped positions final", () => {
+  const p = new Planner({ room: new Room(30, 30) });
+  const desk = p.addPiece("Desk", 42, 24).item;
+  p.dragTo(desk.id, 240, 300);
+  p.beginRoomEdit();
+  p.resizeRoom("10", "30"); // 120 wide: desk pulled in to x = 78
+  p.endRoomEdit();
+  p.beginRoomEdit();
+  p.resizeRoom("30", "30");
+  assert.deepEqual({ x: desk.x, y: desk.y }, { x: 78, y: 300 });
+});
+
+test("a piece added during a room edit is clamped from its own position", () => {
+  const p = new Planner({ room: new Room(30, 30) });
+  p.beginRoomEdit();
+  const fan = p.addPiece("Fan", 12, 12).item; // centered at 174, 174
+  p.resizeRoom("12", "12"); // 144 × 144
+  assert.deepEqual({ x: fan.x, y: fan.y }, { x: 132, y: 132 });
+});
+
 test("clearancesOf measures to every wall", () => {
   const p = small();
   const { item } = p.addPiece("Desk", 42, 24);

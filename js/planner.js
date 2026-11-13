@@ -33,6 +33,8 @@ export class Planner {
     this.snapEnabled = snapEnabled;
     /** @type {number|null} id of the selected piece; selection is not saved */
     this.selectedId = null;
+    /** @type {Map<number, {x: number, y: number}>|null} piece positions when the current room edit began */
+    this.roomEditOrigins = null;
     this.items.forEach((it) => it.clampInto(this.room));
   }
 
@@ -193,8 +195,31 @@ export class Planner {
   }
 
   /**
+   * Start a live room edit (PlannerView calls this when a room-size field
+   * gains focus). The room resizes on every keystroke, so typing "30" briefly
+   * applies 3 ft; until endRoomEdit(), resizeRoom() clamps each piece from
+   * where it stood here, so a size passed through on the way isn't permanent.
+   *
+   * Side effects: records every piece's position.
+   */
+  beginRoomEdit() {
+    this.roomEditOrigins = new Map(this.items.map((it) => [it.id, { x: it.x, y: it.y }]));
+  }
+
+  /**
+   * Finish a live room edit (the field lost focus): the positions the last
+   * resize produced become final.
+   *
+   * Side effects: forgets the positions recorded by beginRoomEdit().
+   */
+  endRoomEdit() {
+    this.roomEditOrigins = null;
+  }
+
+  /**
    * Resize the room (each side validated separately) and pull every piece
-   * back inside the new walls.
+   * back inside the new walls. During a live room edit, pieces are clamped
+   * from their positions when the edit began (see beginRoomEdit).
    *
    * @param {unknown} widthFt
    * @param {unknown} depthFt
@@ -203,7 +228,11 @@ export class Planner {
    */
   resizeRoom(widthFt, depthFt) {
     const result = this.room.resize(widthFt, depthFt);
-    this.items.forEach((it) => it.clampInto(this.room));
+    for (const item of this.items) {
+      // A piece added mid-edit has no recorded origin; it starts from where it is.
+      const origin = this.roomEditOrigins?.get(item.id) ?? item;
+      item.moveTo(origin.x, origin.y, this.room);
+    }
     return result;
   }
 

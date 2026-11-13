@@ -49,6 +49,7 @@ index.html ──loads──> js/main.js  (boot: wires everything together)
 | Room size zero, negative, empty, or non-numeric (`"abc"`, `"1e999"`) | Input is ignored, the field is marked invalid, the room keeps its last good size | `parseDimension`, `Room.isValidFeet` | geometry, planner |
 | Room size absurdly large (e.g. 5000 ft) | Rejected above `MAX_ROOM_FT` (60 ft) so the sheet can't become thousands of pixels wide | same | geometry |
 | Room shrunk below furniture already placed | Every piece is re-clamped to the walls; a piece that can no longer fit at all is pinned to the top-left corner and flagged red | `Planner.resizeRoom`, `oversizedIds` | planner |
+| Room size typed digit by digit (`30` passes through `3`) | The room follows every keystroke, but while a room field has focus each piece is clamped from where it stood when the field gained focus, so a size passed through on the way doesn't move furniture for good. Leaving the field (or starting a drag) makes the result final | `Planner.beginRoomEdit` / `resizeRoom` / `endRoomEdit`, `PlannerView` | planner |
 | Custom piece bigger than the room | If it fits turned 90°, it's added rotated; if it fits neither way it's refused with a message | `Planner.addPiece`, `fitOrientation` | planner |
 | Custom piece size zero, negative, non-numeric | Refused with a message | `Planner.addPiece` | planner |
 | Dragging past a wall / outside the sheet | Position is clamped to the room every move; the pointer is captured by the furniture layer so the drag keeps tracking outside it | `clampPosition`, `PlannerView` | geometry |
@@ -70,7 +71,9 @@ index.html ──loads──> js/main.js  (boot: wires everything together)
 3. Select a piece, press R, Delete, and the arrow keys (Shift = 6″ steps).
    Click into a text field and press R: nothing rotates.
 4. Type `abc`, `0`, `-4`, `5000` into room width: field turns red, room
-   doesn't change. Type `12`: room resizes.
+   doesn't change. Type `12`: room resizes. Place a piece away from the
+   top-left corner, then type `30` into room width one digit at a time: the
+   piece ends where it started, not in the corner.
 5. Reload: the layout comes back. Open in a private window: the app works
    and the "saving is off" note shows only if storage is actually blocked.
 6. Narrow the window to phone width: the panel wraps under the sheet, no
