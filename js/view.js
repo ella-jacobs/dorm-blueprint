@@ -154,14 +154,14 @@ export class PlannerView {
 
     el.furnitureLayer.addEventListener("pointerdown", (e) => this.startDrag(e));
     el.furnitureLayer.addEventListener("pointermove", (e) => this.moveDrag(e));
-    el.furnitureLayer.addEventListener("pointerup", () => this.endDrag());
-    el.furnitureLayer.addEventListener("pointercancel", () => this.endDrag());
-    el.furnitureLayer.addEventListener("lostpointercapture", () => this.endDrag());
+    el.furnitureLayer.addEventListener("pointerup", (e) => this.endDrag(e));
+    el.furnitureLayer.addEventListener("pointercancel", (e) => this.endDrag(e));
+    el.furnitureLayer.addEventListener("lostpointercapture", (e) => this.endDrag(e));
     el.stageWrap.addEventListener("pointerdown", (e) => {
-      if (!e.target.closest(".piece")) {
-        planner.select(null);
-        this.render();
-      }
+      // A press on empty floor clears the selection (but not a second finger mid-drag).
+      if (this.drag || e.target.closest(".piece")) return;
+      planner.select(null);
+      this.render();
     });
 
     document.addEventListener("keydown", (e) => this.handleKey(e));
@@ -292,6 +292,9 @@ export class PlannerView {
    * pointer leaves the room.
    */
   startDrag(e) {
+    // Primary button only (a right-click opens the context menu, not a drag),
+    // and one pointer at a time, so a second finger can't take over a drag.
+    if (e.button !== 0 || this.drag) return;
     const node = e.target.closest(".piece");
     if (!node) return;
     const item = this.planner.find(Number(node.dataset.id));
@@ -301,7 +304,10 @@ export class PlannerView {
     // a touch drag isn't guaranteed to, so blur explicitly.
     if (isTypingTarget(document.activeElement)) document.activeElement.blur();
     this.planner.select(item.id);
-    this.drag = { id: item.id, startX: e.clientX, startY: e.clientY, originX: item.x, originY: item.y };
+    this.drag = {
+      pointerId: e.pointerId, id: item.id,
+      startX: e.clientX, startY: e.clientY, originX: item.x, originY: item.y,
+    };
     this.el.furnitureLayer.setPointerCapture(e.pointerId);
     this.render();
   }
@@ -311,11 +317,11 @@ export class PlannerView {
    * Measured from the drag's start (not the last event) so snapping never
    * accumulates rounding error.
    *
-   * @param {PointerEvent} e
+   * @param {PointerEvent} e  ignored unless it is from the pointer that started the drag
    * Side effects: moves the piece and re-renders; saving waits for endDrag.
    */
   moveDrag(e) {
-    if (!this.drag) return;
+    if (!this.drag || e.pointerId !== this.drag.pointerId) return;
     const { id, startX, startY, originX, originY } = this.drag;
     this.planner.dragTo(id,
       originX + (e.clientX - startX) / this.pxPerIn,
@@ -323,9 +329,13 @@ export class PlannerView {
     this.render();
   }
 
-  /** Finish a drag (pointer up, cancelled, or capture lost) and save once. */
-  endDrag() {
-    if (!this.drag) return;
+  /**
+   * Finish a drag (pointer up, cancelled, or capture lost) and save once.
+   *
+   * @param {PointerEvent} e  ignored unless it is from the pointer that started the drag
+   */
+  endDrag(e) {
+    if (!this.drag || e.pointerId !== this.drag.pointerId) return;
     this.drag = null;
     this.onChange();
   }

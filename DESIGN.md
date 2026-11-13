@@ -54,6 +54,7 @@ index.html ──loads──> js/main.js  (boot: wires the three layers together
 | Custom piece bigger than the room | If it fits turned 90°, it's added rotated; if it fits neither way it's refused with a message | `Planner.addPiece`, `fitOrientation` | planner |
 | Custom piece size zero, negative, non-numeric | Refused with a message | `Planner.addPiece` | planner |
 | Dragging past a wall / outside the sheet | Position is clamped to the room every move; the pointer is captured by the furniture layer so the drag keeps tracking outside it | `clampPosition`, `Planner.dragTo`, `PlannerView` | geometry, planner |
+| Right-click on a piece, or a second finger touching down during a drag | Ignored: only the primary button starts a drag, and only the pointer that started it moves it or ends it | `PlannerView.startDrag` / `moveDrag` / `endDrag` | (manual) |
 | Rotating a piece next to a wall | Rotated footprint is re-clamped so it stays inside | `FurnitureItem.rotate` | furniture |
 | Overlapping pieces | Both flagged red. Edges that only touch don't count. Rugs never count (furniture sits on them) | `rectsOverlap`, `Planner.overlappingIds` | geometry, planner |
 | Rug added after the furniture that stands on it | Rugs are drawn first and stay underneath even when selected, so the bed on a rug can still be clicked and dragged | `Planner.drawOrder`, `.piece.rug.sel` | planner, (manual) |
