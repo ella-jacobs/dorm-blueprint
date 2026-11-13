@@ -1,5 +1,5 @@
 /**
- * furniture.test.js — unit tests for the Room and FurnitureItem models.
+ * furniture.test.js — unit tests for the FurnitureItem model in js/furniture.js.
  *
  * Run with the rest of the suite: `node --test` from the repo root.
  */
@@ -9,29 +9,8 @@ import assert from "node:assert/strict";
 import { Room } from "../js/room.js";
 import { FurnitureItem } from "../js/furniture.js";
 
-const room = () => new Room(10, 10); // 120 × 120 inches
-
-test("Room converts feet to inches", () => {
-  const r = new Room(11, 14);
-  assert.equal(r.widthIn, 132);
-  assert.equal(r.depthIn, 168);
-});
-
-test("Room constructor rejects invalid sizes", () => {
-  assert.throws(() => new Room(0, 10), RangeError);
-  assert.throws(() => new Room(10, -3), RangeError);
-  assert.throws(() => new Room(Number.NaN, 10), RangeError);
-  assert.throws(() => new Room(10, 5000), RangeError);
-});
-
-test("Room.resize applies each valid side and ignores invalid ones", () => {
-  const r = room();
-  assert.deepEqual(r.resize("12", "abc"), { widthOk: true, depthOk: false });
-  assert.equal(r.widthFt, 12);
-  assert.equal(r.depthFt, 10, "depth unchanged");
-  assert.deepEqual(r.resize("", "0"), { widthOk: false, depthOk: false });
-  assert.equal(r.widthFt, 12);
-});
+/** A fresh 10 × 10 ft (120 × 120 in) room for each test. */
+const room = () => new Room(10, 10);
 
 test("FurnitureItem rejects zero, negative, and huge sizes", () => {
   assert.throws(() => new FurnitureItem({ id: 1, name: "x", w: 0, h: 10 }), RangeError);

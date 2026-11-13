@@ -3,7 +3,7 @@
  *
  * Role: owns the room's size and the only feet -> inches conversion, so the
  * rest of the model can work purely in inches. Used by Planner; never touches
- * the DOM. Tested in tests/planner.test.js.
+ * the DOM. Tested in tests/room.test.js.
  */
 
 import { INCHES_PER_FOOT, MIN_ROOM_FT, MAX_ROOM_FT } from "./constants.js";
