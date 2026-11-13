@@ -378,7 +378,11 @@ export class PlannerView {
       const long = Math.round(Math.max(item.w, item.h));
       const size = document.createElement("small");
       size.textContent = `${short}×${long}″`;
-      node.append(item.name, document.createElement("br"), size);
+      // One inline wrapper so the <br> breaks the line (a bare <br> inside the
+      // flex container would just be another flex item).
+      const label = document.createElement("span");
+      label.append(item.name, document.createElement("br"), size);
+      node.appendChild(label);
 
       if (item.isBed) {
         const bar = document.createElement("div");
