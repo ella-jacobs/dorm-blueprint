@@ -1,0 +1,135 @@
+/*
+ * style.css — the blueprint look for Dorm Blueprint.
+ *
+ * Role: all styling for index.html. Navy "drafting sheet" palette, monospace
+ * type, and the state classes the view toggles on furniture
+ * (.sel selected, .overlap overlapping or too big, .rug, .round).
+ * Static by design: no transitions or animations.
+ */
+
+:root {
+  --bg: #071a30;
+  --sheet: #0d3b66;
+  --panel: #06223d;
+  --field: #0a2a4a;
+  --line: #6fa8d6;
+  --line-faint: #3f6e9c;
+  --wall: #eaf4ff;
+  --ink: #cfe8ff;
+  --ink-strong: #dcefff;
+  --accent: #5fe0ff;
+  --credit: #005CA9;
+  --credit-ink: #dbeafc;
+  --warn-line: #ff7a7a;
+  --warn-ink: #ffd0d0;
+  --danger-line: #7a3030;
+  --danger-ink: #ffb3b3;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  /* Bottom padding leaves room for the fixed credit bar. */
+  padding: 18px 18px 54px;
+}
+
+h1 { font-size: 1.4rem; letter-spacing: .02em; margin: 0 0 2px; color: var(--wall); }
+.tagline { font-size: .78rem; color: var(--line); margin: 0 0 18px; max-width: 640px; }
+
+/* ---------- room-size bar ---------- */
+.controls {
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 18px;
+  background: var(--panel); border: 1px solid var(--line-faint); border-radius: 6px; padding: 12px 14px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--line); }
+.field input {
+  width: 90px; font-family: inherit; font-size: .9rem; color: var(--ink);
+  background: var(--field); border: 1px solid var(--line-faint); border-radius: 4px; padding: 6px 8px;
+}
+.controls .spacer { flex: 1; }
+input[aria-invalid="true"] { border-color: var(--warn-line); }
+
+/* ---------- sheet + furniture ---------- */
+.app { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.stage-wrap {
+  position: relative; background: var(--sheet);
+  border: 1px solid var(--line-faint); border-radius: 4px;
+  box-shadow: 0 0 0 6px rgba(13, 59, 102, .5);
+  /* A room too big for a phone scrolls inside its frame, never the page. */
+  max-width: 100%; overflow: auto;
+}
+svg { display: block; }
+.grid line { stroke: var(--line-faint); stroke-width: .6; opacity: .5; }
+.wall { fill: none; stroke: var(--wall); stroke-width: 5; }
+.dim-line { stroke: var(--line-faint); stroke-width: 1; }
+text { font-family: "SF Mono", ui-monospace, monospace; fill: var(--ink); }
+.dim { font-size: 12px; fill: var(--accent); }
+
+#furn { position: absolute; }
+.piece {
+  position: absolute; border: 1.5px solid var(--ink);
+  background: rgba(120, 200, 255, .08); color: var(--ink);
+  font-size: 9px; line-height: 1.1; display: flex; align-items: center; justify-content: center;
+  text-align: center; cursor: grab; touch-action: none; user-select: none; padding: 1px; border-radius: 2px;
+  overflow-wrap: anywhere;
+}
+.piece small { opacity: .7; font-size: 8px; }
+.piece.rug { background: rgba(120, 200, 255, .03); border-style: dashed; }
+.piece.round { border-radius: 50%; }
+.piece.sel {
+  border-color: var(--accent); border-width: 2px;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(95, 224, 255, .5); z-index: 50;
+}
+.piece.overlap { border-color: var(--warn-line); color: var(--warn-ink); }
+.piece .head { position: absolute; background: var(--accent); opacity: .85; }
+.piece:active { cursor: grabbing; }
+
+/* ---------- side panel ---------- */
+.panel { width: 230px; font-size: .78rem; }
+.panel h2 {
+  font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--line);
+  margin: 16px 0 8px; border-bottom: 1px solid var(--line-faint); padding-bottom: 4px;
+}
+.panel h2:first-child { margin-top: 0; }
+.cat { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+button {
+  font-family: inherit; font-size: .72rem; color: var(--ink);
+  background: rgba(120, 200, 255, .07); border: 1px solid var(--line-faint);
+  border-radius: 3px; padding: 6px 4px; cursor: pointer;
+}
+button:hover { background: rgba(120, 200, 255, .16); border-color: var(--line); }
+.row { display: flex; gap: 6px; margin-top: 8px; }
+.row input {
+  width: 100%; min-width: 0; font-family: inherit; font-size: .72rem; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line-faint); border-radius: 3px; padding: 5px;
+}
+.form-msg { font-size: .66rem; color: var(--danger-ink); margin: 6px 0 0; min-height: 1em; }
+.readout {
+  background: var(--panel); border: 1px solid var(--line-faint); border-radius: 3px;
+  padding: 10px; min-height: 92px; line-height: 1.6; color: var(--ink-strong);
+}
+.readout b { color: var(--accent); }
+.readout .muted { color: var(--line); }
+.actions { display: flex; gap: 6px; margin-top: 8px; }
+.actions button { flex: 1; }
+.hint { font-size: .66rem; color: var(--line-faint); margin-top: 14px; line-height: 1.5; }
+.hint.save-off { color: var(--danger-ink); }
+.danger { border-color: var(--danger-line); color: var(--danger-ink); }
+
+/* ---------- footer ---------- */
+.credit {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; margin: 0;
+  background: var(--credit); color: var(--credit-ink);
+  font-size: .7rem; text-align: right; padding: 9px 18px; letter-spacing: .08em;
+}
+
+/* Phone width: the panel wraps under the sheet and spans the page. */
+@media (max-width: 520px) {
+  body { padding-left: 16px; padding-right: 16px; }
+  .panel { width: 100%; }
+}

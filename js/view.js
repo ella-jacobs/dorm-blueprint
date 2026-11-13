@@ -1,0 +1,423 @@
+/**
+ * view.js — PlannerView: draws the planner and turns user input into
+ * Planner calls.
+ *
+ * Role: the only module that touches the DOM. It owns the drawing scale
+ * (pixels per inch), renders the SVG sheet (grid, walls, dimension lines) and
+ * one absolutely positioned <div> per piece, and handles pointer drags,
+ * keyboard shortcuts, form inputs and window resizes. Rendering is a full
+ * redraw from the model after every change; with a dorm's worth of furniture
+ * that's cheap, and it means the screen can never drift from the data.
+ *
+ * Created once by main.js. Behavior that needs a real browser is covered by
+ * the manual checklist in DESIGN.md.
+ */
+
+import {
+  CATALOG, GRID_LINE_EVERY_IN, SHEET_MARGIN_PX, MAX_ROOM_WIDTH_PX, MAX_ROOM_HEIGHT_PX,
+  BED_HEAD_BAR_PX, NUDGE_STEP_IN, NUDGE_STEP_LARGE_IN, SNAP_GRID_IN, MAX_NAME_LENGTH,
+} from "./constants.js";
+import { computeScale, formatNumber } from "./geometry.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** Left+right border of the sheet frame (.stage-wrap), so the room never forces a page scroll. */
+const STAGE_FRAME_PX = 2;
+
+/** Gap between the dimension line and the wall it measures, and the label offset from that line. */
+const DIM_LINE_GAP_PX = 14;
+const DIM_LINE_GAP_RIGHT_PX = 16;
+const DIM_LABEL_OFFSET_PX = 6;
+const DIM_LABEL_OFFSET_RIGHT_PX = 14;
+
+/** Where the headboard bar sits for each rotation (beds' head end starts at the top). */
+const HEAD_BAR_STYLE = {
+  0: { left: "0", top: "0", width: "100%", height: `${BED_HEAD_BAR_PX}px` },
+  90: { right: "0", top: "0", width: `${BED_HEAD_BAR_PX}px`, height: "100%" },
+  180: { left: "0", bottom: "0", width: "100%", height: `${BED_HEAD_BAR_PX}px` },
+  270: { left: "0", top: "0", width: `${BED_HEAD_BAR_PX}px`, height: "100%" },
+};
+
+/**
+ * Create an SVG element with attributes and optional text.
+ *
+ * @param {string} tag
+ * @param {Record<string, string|number>} attrs
+ * @param {string} [text]
+ * @returns {SVGElement}
+ */
+function svgEl(tag, attrs, text) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+/**
+ * Is keyboard focus somewhere the user is typing?
+ *
+ * @param {Element|null} el
+ * @returns {boolean}
+ */
+function isTypingTarget(el) {
+  return !!el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable);
+}
+
+export class PlannerView {
+  /**
+   * @param {object} options
+   * @param {import("./planner.js").Planner} options.planner  model to draw and edit
+   * @param {() => void} options.onChange  called after every finished change (main.js saves here)
+   * @throws {Error} if an expected element is missing from index.html
+   */
+  constructor({ planner, onChange }) {
+    this.planner = planner;
+    this.onChange = onChange;
+    /** Current drawing scale; recomputed on every render from the window width. */
+    this.pxPerIn = 1;
+    /** Active drag: which piece, where the pointer started, where the piece started. */
+    this.drag = null;
+    this.resizeQueued = false;
+
+    const ids = ["wFt", "dFt", "snap", "reset", "stageWrap", "sheet", "furn", "catalog",
+      "cName", "cW", "cH", "cAdd", "cMsg", "readout", "rotate", "del", "saveStatus"];
+    this.el = {};
+    for (const id of ids) {
+      const node = document.getElementById(id);
+      if (!node) throw new Error(`index.html is missing #${id}`);
+      this.el[id] = node;
+    }
+  }
+
+  /**
+   * Wire up every control and draw the first frame.
+   * Side effects: adds DOM event listeners, fills the catalog buttons.
+   */
+  init() {
+    const { el, planner } = this;
+    el.wFt.value = formatNumber(planner.room.widthFt);
+    el.dFt.value = formatNumber(planner.room.depthFt);
+    el.cName.maxLength = MAX_NAME_LENGTH;
+    this.updateSnapLabel();
+
+    for (const piece of CATALOG) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = piece.name;
+      button.addEventListener("click", () => this.addPiece(piece.name, piece.w, piece.h));
+      el.catalog.appendChild(button);
+    }
+
+    el.wFt.addEventListener("input", () => this.applyRoomInput());
+    el.dFt.addEventListener("input", () => this.applyRoomInput());
+    // On leaving a field, show the size actually in use (drops a rejected value).
+    el.wFt.addEventListener("change", () => this.resetRoomInputs());
+    el.dFt.addEventListener("change", () => this.resetRoomInputs());
+
+    el.snap.addEventListener("click", () => {
+      this.planner.toggleSnap();
+      this.updateSnapLabel();
+      this.onChange();
+    });
+    el.reset.addEventListener("click", () => {
+      if (!window.confirm("Clear all furniture?")) return;
+      this.planner.clear();
+      this.commit();
+    });
+    el.cAdd.addEventListener("click", () => this.addCustomPiece());
+    el.rotate.addEventListener("click", () => { if (this.planner.rotateSelected()) this.commit(); });
+    el.del.addEventListener("click", () => { if (this.planner.removeSelected()) this.commit(); });
+
+    el.furn.addEventListener("pointerdown", (e) => this.startDrag(e));
+    el.furn.addEventListener("pointermove", (e) => this.moveDrag(e));
+    el.furn.addEventListener("pointerup", () => this.endDrag());
+    el.furn.addEventListener("pointercancel", () => this.endDrag());
+    el.furn.addEventListener("lostpointercapture", () => this.endDrag());
+    el.stageWrap.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".piece")) {
+        this.planner.select(null);
+        this.render();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => this.handleKey(e));
+    window.addEventListener("resize", () => this.queueResize());
+
+    this.render();
+  }
+
+  /** Re-render and notify main.js that the layout changed (so it gets saved). */
+  commit() {
+    this.render();
+    this.onChange();
+  }
+
+  /**
+   * Show the "saving is off" note.
+   * Side effects: un-hides #saveStatus.
+   */
+  showSavingOff() {
+    this.el.saveStatus.hidden = false;
+  }
+
+  // ---------- input handlers ----------
+
+  /**
+   * Add a piece through the planner; show the refusal reason if it doesn't fit.
+   *
+   * @param {string} name
+   * @param {unknown} w  inches
+   * @param {unknown} h  inches
+   * @returns {boolean} whether the piece was added
+   */
+  addPiece(name, w, h) {
+    const result = this.planner.addPiece(name, w, h);
+    this.el.cMsg.textContent = result.ok ? "" : result.reason;
+    if (result.ok) this.commit();
+    return result.ok;
+  }
+
+  /** Read the custom-piece form; clear it on success. */
+  addCustomPiece() {
+    const { cName, cW, cH } = this.el;
+    if (this.addPiece(cName.value, cW.value, cH.value)) {
+      cName.value = "";
+      cW.value = "";
+      cH.value = "";
+    }
+  }
+
+  /** Apply the room-size fields as the user types; mark rejected fields invalid. */
+  applyRoomInput() {
+    const { widthOk, depthOk } = this.planner.resizeRoom(this.el.wFt.value, this.el.dFt.value);
+    this.el.wFt.setAttribute("aria-invalid", String(!widthOk));
+    this.el.dFt.setAttribute("aria-invalid", String(!depthOk));
+    this.commit();
+  }
+
+  /** Put the room size in use back into both fields and clear invalid marks. */
+  resetRoomInputs() {
+    for (const [input, value] of [[this.el.wFt, this.planner.room.widthFt], [this.el.dFt, this.planner.room.depthFt]]) {
+      input.value = formatNumber(value);
+      input.setAttribute("aria-invalid", "false");
+    }
+  }
+
+  /** Keep the snap button's label in sync with the planner. */
+  updateSnapLabel() {
+    this.el.snap.textContent = this.planner.snapEnabled ? `snap: ${SNAP_GRID_IN}″ grid` : "snap: 1″ free";
+  }
+
+  /**
+   * Keyboard: R rotates, Delete/Backspace removes, arrows nudge (Shift = larger step).
+   *
+   * @param {KeyboardEvent} e
+   */
+  handleKey(e) {
+    // Leave typing and browser shortcuts alone (Cmd+R must reload, not rotate).
+    if (isTypingTarget(document.activeElement) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const { planner } = this;
+    if (e.key === "r" || e.key === "R") {
+      if (planner.rotateSelected()) this.commit();
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      if (planner.removeSelected()) {
+        e.preventDefault(); // Backspace can mean "go back" in some browsers
+        this.commit();
+      }
+    } else if (e.key.startsWith("Arrow") && planner.selected) {
+      e.preventDefault(); // don't scroll the page
+      const step = e.shiftKey ? NUDGE_STEP_LARGE_IN : NUDGE_STEP_IN;
+      const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+      const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+      planner.nudgeSelected(dx, dy);
+      this.commit();
+    }
+  }
+
+  /**
+   * Begin dragging the piece under the pointer.
+   *
+   * @param {PointerEvent} e
+   * Side effects: selects the piece; captures the pointer on the furniture
+   * layer (a node that survives re-renders) so the drag keeps tracking even
+   * when the pointer leaves the room.
+   */
+  startDrag(e) {
+    const node = e.target.closest(".piece");
+    if (!node) return;
+    const item = this.planner.find(Number(node.dataset.id));
+    if (!item) return;
+    this.planner.select(item.id);
+    this.drag = { id: item.id, startX: e.clientX, startY: e.clientY, originX: item.x, originY: item.y };
+    this.el.furn.setPointerCapture(e.pointerId);
+    this.render();
+  }
+
+  /**
+   * Move the dragged piece by the pointer's travel, converted to inches.
+   *
+   * @param {PointerEvent} e
+   */
+  moveDrag(e) {
+    if (!this.drag) return;
+    const { id, startX, startY, originX, originY } = this.drag;
+    this.planner.dragTo(id,
+      originX + (e.clientX - startX) / this.pxPerIn,
+      originY + (e.clientY - startY) / this.pxPerIn);
+    this.render();
+  }
+
+  /** Finish a drag (pointer up, cancelled, or capture lost) and save once. */
+  endDrag() {
+    if (!this.drag) return;
+    this.drag = null;
+    this.onChange();
+  }
+
+  /** Re-render at most once per frame while the window is being resized. */
+  queueResize() {
+    if (this.resizeQueued) return;
+    this.resizeQueued = true;
+    window.requestAnimationFrame(() => {
+      this.resizeQueued = false;
+      this.render();
+    });
+  }
+
+  // ---------- drawing ----------
+
+  /**
+   * Width available for the room drawing: the viewport minus page padding,
+   * sheet margins and frame, capped at MAX_ROOM_WIDTH_PX.
+   *
+   * @returns {number} pixels
+   */
+  availableRoomWidth() {
+    const body = window.getComputedStyle(document.body);
+    const pagePadding = parseFloat(body.paddingLeft) + parseFloat(body.paddingRight);
+    const free = document.documentElement.clientWidth - pagePadding
+      - SHEET_MARGIN_PX.left - SHEET_MARGIN_PX.right - STAGE_FRAME_PX;
+    return Math.min(MAX_ROOM_WIDTH_PX, free);
+  }
+
+  /** Redraw everything from the model. */
+  render() {
+    const { room } = this.planner;
+    this.pxPerIn = computeScale(room.widthIn, room.depthIn, this.availableRoomWidth(), MAX_ROOM_HEIGHT_PX);
+    this.drawSheet();
+    this.drawFurniture();
+    this.drawReadout();
+  }
+
+  /** Draw the SVG sheet: one-foot grid, walls, and the two dimension lines. */
+  drawSheet() {
+    const { room } = this.planner;
+    const { sheet, furn } = this.el;
+    const px = (inches) => inches * this.pxPerIn;
+    const { left: ox, top: oy } = SHEET_MARGIN_PX;
+    const roomW = px(room.widthIn);
+    const roomD = px(room.depthIn);
+    const sheetW = ox + roomW + SHEET_MARGIN_PX.right;
+    const sheetH = oy + roomD + SHEET_MARGIN_PX.bottom;
+
+    sheet.setAttribute("width", sheetW);
+    sheet.setAttribute("height", sheetH);
+    sheet.setAttribute("viewBox", `0 0 ${sheetW} ${sheetH}`);
+    sheet.replaceChildren();
+
+    const grid = svgEl("g", { class: "grid" });
+    for (let i = GRID_LINE_EVERY_IN; i < room.widthIn; i += GRID_LINE_EVERY_IN) {
+      grid.appendChild(svgEl("line", { x1: ox + px(i), y1: oy, x2: ox + px(i), y2: oy + roomD }));
+    }
+    for (let i = GRID_LINE_EVERY_IN; i < room.depthIn; i += GRID_LINE_EVERY_IN) {
+      grid.appendChild(svgEl("line", { x1: ox, y1: oy + px(i), x2: ox + roomW, y2: oy + px(i) }));
+    }
+    sheet.appendChild(grid);
+
+    sheet.appendChild(svgEl("rect", { class: "wall", x: ox, y: oy, width: roomW, height: roomD }));
+
+    // Width: line above the room, label centered over it.
+    const topY = oy - DIM_LINE_GAP_PX;
+    sheet.appendChild(svgEl("line", { class: "dim-line", x1: ox, y1: topY, x2: ox + roomW, y2: topY }));
+    sheet.appendChild(svgEl("text", { class: "dim", x: ox + roomW / 2, y: topY - DIM_LABEL_OFFSET_PX, "text-anchor": "middle" },
+      `${formatNumber(room.widthFt)} ft`));
+
+    // Depth: line right of the room, label rotated to read along it.
+    const rightX = ox + roomW + DIM_LINE_GAP_RIGHT_PX;
+    const labelX = rightX + DIM_LABEL_OFFSET_RIGHT_PX;
+    const midY = oy + roomD / 2;
+    sheet.appendChild(svgEl("line", { class: "dim-line", x1: rightX, y1: oy, x2: rightX, y2: oy + roomD }));
+    sheet.appendChild(svgEl("text", { class: "dim", x: labelX, y: midY, "text-anchor": "middle", transform: `rotate(90 ${labelX} ${midY})` },
+      `${formatNumber(room.depthFt)} ft`));
+
+    // The furniture layer sits exactly over the room's inside corner.
+    Object.assign(furn.style, { left: `${ox}px`, top: `${oy}px`, width: `${roomW}px`, height: `${roomD}px` });
+  }
+
+  /** Draw one positioned <div> per piece, flagged if it overlaps or doesn't fit. */
+  drawFurniture() {
+    const { planner } = this;
+    const overlapping = planner.overlappingIds();
+    const oversized = planner.oversizedIds();
+    const nodes = planner.items.map((item) => {
+      const { x, y, w, h } = item.rect;
+      const node = document.createElement("div");
+      node.className = "piece";
+      node.classList.toggle("rug", item.isRug);
+      node.classList.toggle("round", item.isRound);
+      node.classList.toggle("sel", item.id === planner.selectedId);
+      node.classList.toggle("overlap", overlapping.has(item.id) || oversized.has(item.id));
+      node.dataset.id = String(item.id);
+      Object.assign(node.style, {
+        left: `${x * this.pxPerIn}px`, top: `${y * this.pxPerIn}px`,
+        width: `${w * this.pxPerIn}px`, height: `${h * this.pxPerIn}px`,
+      });
+
+      // textContent, never innerHTML: names are user-typed and come back from storage.
+      const short = Math.round(Math.min(item.w, item.h));
+      const long = Math.round(Math.max(item.w, item.h));
+      const size = document.createElement("small");
+      size.textContent = `${short}×${long}″`;
+      node.append(item.name, document.createElement("br"), size);
+
+      if (item.isBed) {
+        const bar = document.createElement("div");
+        bar.className = "head";
+        Object.assign(bar.style, HEAD_BAR_STYLE[item.rot]);
+        node.appendChild(bar);
+      }
+      return node;
+    });
+    this.el.furn.replaceChildren(...nodes);
+  }
+
+  /** Fill the "Selected" panel: name, footprint, and distance to each wall. */
+  drawReadout() {
+    const { readout } = this.el;
+    const item = this.planner.selected;
+    if (!item) {
+      const muted = document.createElement("span");
+      muted.className = "muted";
+      muted.textContent = "Nothing selected.";
+      readout.replaceChildren(muted);
+      return;
+    }
+    const { w, h } = item.size;
+    const gap = this.planner.clearancesOf(item);
+    const label = (text) => {
+      const span = document.createElement("span");
+      span.className = "muted";
+      span.textContent = text;
+      return span;
+    };
+    const name = document.createElement("b");
+    name.textContent = item.name;
+    const inches = (n) => `${n.toFixed(0)}″`;
+    readout.replaceChildren(
+      name, ` — ${Math.round(w)}×${Math.round(h)}″`, document.createElement("br"),
+      label("left wall:"), ` ${inches(gap.left)} · `, label("right:"), ` ${inches(gap.right)}`,
+      document.createElement("br"),
+      label("top wall:"), ` ${inches(gap.top)} · `, label("bottom:"), ` ${inches(gap.bottom)}`,
+    );
+  }
+}

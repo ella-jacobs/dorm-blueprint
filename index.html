@@ -1,90 +1,38 @@
 <!DOCTYPE html>
+<!--
+  index.html — Dorm Blueprint page shell.
+
+  Static markup only: the room-size bar, the drawing stage (an SVG sheet with
+  a furniture layer on top), and the side panel. All behavior is in js/
+  (entry point js/main.js, loaded as an ES module); all styling in css/style.css.
+  Serve the folder over HTTP (e.g. `python3 -m http.server`) — browsers don't
+  load ES modules from file:// URLs.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dorm Blueprint — plan your dorm to scale</title>
-<style>
-  :root{
-    --bg:#071a30; --sheet:#0d3b66; --line:#6fa8d6; --line-faint:#3f6e9c;
-    --wall:#eaf4ff; --ink:#cfe8ff; --accent:#5fe0ff; --credit:#005CA9;
-    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--ink);padding:18px 18px 54px;}
-  h1{font-size:1.4rem;letter-spacing:.02em;margin:0 0 2px;color:#eaf4ff;}
-  .tagline{font-size:.78rem;color:var(--line);margin:0 0 18px;max-width:640px;}
-  .controls{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px;
-    background:#06223d;border:1px solid var(--line-faint);border-radius:6px;padding:12px 14px;}
-  .field{display:flex;flex-direction:column;gap:4px;}
-  .field label{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--line);}
-  .field input{width:90px;font-family:inherit;font-size:.9rem;color:var(--ink);
-    background:#0a2a4a;border:1px solid var(--line-faint);border-radius:4px;padding:6px 8px;}
-  .controls .spacer{flex:1;}
-
-  .app{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;}
-  .stage-wrap{position:relative;background:var(--sheet);
-    border:1px solid var(--line-faint);border-radius:4px;
-    box-shadow:0 0 0 6px rgba(13,59,102,.5);}
-  svg{display:block;}
-  #furn{position:absolute;}
-  .piece{position:absolute;border:1.5px solid var(--ink);
-    background:rgba(120,200,255,.08);color:var(--ink);
-    font-size:9px;line-height:1.1;display:flex;align-items:center;justify-content:center;
-    text-align:center;cursor:grab;touch-action:none;user-select:none;padding:1px;border-radius:2px;}
-  .piece small{opacity:.7;font-size:8px;}
-  .piece.rug{background:rgba(120,200,255,.03);border-style:dashed;}
-  .piece.round{border-radius:50%;}
-  .piece.sel{border-color:var(--accent);border-width:2px;
-    box-shadow:0 0 0 1px var(--accent),0 0 12px rgba(95,224,255,.5);z-index:50;}
-  .piece.overlap{border-color:#ff7a7a;color:#ffd0d0;}
-  .piece .head{position:absolute;background:var(--accent);opacity:.85;}
-  .piece:active{cursor:grabbing;}
-
-  .panel{width:230px;font-size:.78rem;}
-  .panel h2{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--line);
-    margin:16px 0 8px;border-bottom:1px solid var(--line-faint);padding-bottom:4px;}
-  .panel h2:first-child{margin-top:0;}
-  .cat{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-  button{font-family:inherit;font-size:.72rem;color:var(--ink);
-    background:rgba(120,200,255,.07);border:1px solid var(--line-faint);
-    border-radius:3px;padding:6px 4px;cursor:pointer;}
-  button:hover{background:rgba(120,200,255,.16);border-color:var(--line);}
-  .row{display:flex;gap:6px;margin-top:8px;}
-  .row input{width:100%;font-family:inherit;font-size:.72rem;color:var(--ink);
-    background:#06223d;border:1px solid var(--line-faint);border-radius:3px;padding:5px;}
-  .readout{background:#06223d;border:1px solid var(--line-faint);border-radius:3px;
-    padding:10px;min-height:92px;line-height:1.6;color:#dcefff;}
-  .readout b{color:var(--accent);} .readout .muted{color:var(--line);}
-  .actions{display:flex;gap:6px;margin-top:8px;} .actions button{flex:1;}
-  .hint{font-size:.66rem;color:var(--line-faint);margin-top:14px;line-height:1.5;}
-  .danger{border-color:#7a3030;color:#ffb3b3;}
-
-  text{font-family:"SF Mono",monospace;fill:var(--ink);}
-  .dim{font-size:12px;fill:var(--accent);}
-  .lbl{font-size:11px;fill:var(--line);}
-
-  .credit{position:fixed;left:0;right:0;bottom:0;z-index:100;
-    background:var(--credit);color:#dbeafc;
-    font-family:"SF Mono",monospace;font-size:.7rem;text-align:right;
-    padding:9px 18px;letter-spacing:.08em;}
-</style>
+<meta name="description" content="Plan your dorm room to scale: type the room size, drag in furniture, see what fits.">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
   <h1>Dorm Blueprint 📐</h1>
   <p class="tagline">Plan your dorm to scale before move-in. Type your room's size, drag in furniture, see what actually fits. Drag · click to select · R rotates · Del removes · arrows nudge. Saves in your browser.</p>
+  <noscript><p class="hint save-off">Dorm Blueprint needs JavaScript to draw the room.</p></noscript>
 
   <div class="controls">
-    <div class="field"><label>Room width (ft)</label><input id="wFt" type="number" step="0.25" min="3"></div>
-    <div class="field"><label>Room depth (ft)</label><input id="dFt" type="number" step="0.25" min="3"></div>
+    <div class="field"><label for="wFt">Room width (ft)</label><input id="wFt" type="number" step="0.25" min="3" max="60" inputmode="decimal"></div>
+    <div class="field"><label for="dFt">Room depth (ft)</label><input id="dFt" type="number" step="0.25" min="3" max="60" inputmode="decimal"></div>
     <div class="spacer"></div>
-    <div class="field"><label>&nbsp;</label><button id="snap">snap: 6″ grid</button></div>
-    <div class="field"><label>&nbsp;</label><button id="reset" class="danger">reset</button></div>
+    <div class="field"><label>&nbsp;</label><button id="snap" type="button">snap: 6″ grid</button></div>
+    <div class="field"><label>&nbsp;</label><button id="reset" type="button" class="danger">reset</button></div>
   </div>
 
   <div class="app">
     <div class="stage-wrap" id="stageWrap">
-      <svg id="sheet"></svg>
+      <svg id="sheet" role="img" aria-label="Floor plan of the room"></svg>
       <div id="furn"></div>
     </div>
 
@@ -93,204 +41,26 @@
       <div class="cat" id="catalog"></div>
 
       <h2>Custom (mini fridge, futon, etc…)</h2>
-      <div class="row"><input id="cName" placeholder="name"></div>
+      <div class="row"><input id="cName" placeholder="name" aria-label="Custom piece name"></div>
       <div class="row">
-        <input id="cW" type="number" placeholder="W in">
-        <input id="cH" type="number" placeholder="D in">
-        <button id="cAdd">add</button>
+        <input id="cW" type="number" min="1" max="720" placeholder="W in" aria-label="Width in inches" inputmode="decimal">
+        <input id="cH" type="number" min="1" max="720" placeholder="D in" aria-label="Depth in inches" inputmode="decimal">
+        <button id="cAdd" type="button">add</button>
       </div>
+      <p class="form-msg" id="cMsg" role="status"></p>
 
       <h2>Selected</h2>
       <div class="readout" id="readout"><span class="muted">Nothing selected.</span></div>
       <div class="actions">
-        <button id="rotate">⟳ rotate</button>
-        <button id="del" class="danger">delete</button>
+        <button id="rotate" type="button">⟳ rotate</button>
+        <button id="del" type="button" class="danger">delete</button>
       </div>
 
       <p class="hint">Furniture sizes are typical Dartmouth-dorm standards (Twin XL bed, standard desk, etc.) — approximate. Use "custom piece" for anything exact.</p>
+      <p class="hint save-off" id="saveStatus" role="status" hidden>Saving is off in this browser (private mode or blocked site data), so this layout won't be kept after you close the tab.</p>
     </div>
   </div>
 
   <p class="credit">site by ella jacobs '28</p>
-
-<script>
-(function(){
-  "use strict";
-  const KEY="dorm-with-doormat-v1";
-  // typical Dartmouth-dorm furniture (inches) — approximate, editable via custom
-  const CATALOG=[
-    {name:"Twin bed",w:39,h:75},{name:"Twin XL bed",w:38,h:80},
-    {name:"Full bed",w:54,h:75},{name:"Queen bed",w:60,h:80},
-    {name:"Desk",w:42,h:24},{name:"Drawers",w:30,h:18},
-    {name:"Shelf",w:30,h:12},{name:"Fan",w:12,h:12},
-  ];
-
-  // ---------- state ----------
-  let widthFt=11, depthFt=14;     // defaults; user editable
-  let items=[], selId=null, snap6=true, uid=1, PPI=5;
-  const OX=54, OY=42, RMARGIN=66, BMARGIN=34;   // sheet margins for labels
-
-  const Win=()=>widthFt*12, Din=()=>depthFt*12;
-  const px=v=>v*PPI;
-  function computeScale(){ PPI=Math.max(2.2,Math.min(9, Math.min(600/Win(), 430/Din()))); }
-
-  function effDims(it){return (it.rot%180===0)?{w:it.w,h:it.h}:{w:it.h,h:it.w};}
-  function clamp(it){const d=effDims(it);
-    it.x=Math.max(0,Math.min(Win()-d.w,it.x)); it.y=Math.max(0,Math.min(Din()-d.h,it.y));}
-  function snapVal(v){return snap6?Math.round(v/6)*6:Math.round(v);}
-
-  // ---------- persistence ----------
-  function load(){try{const s=JSON.parse(localStorage.getItem(KEY));
-    if(s){widthFt=s.widthFt||widthFt; depthFt=s.depthFt||depthFt;
-      items=s.items||[]; uid=s.uid||(items.length+1); return true;}}catch(e){} return false;}
-  function save(){localStorage.setItem(KEY,JSON.stringify({widthFt,depthFt,items,uid}));}
-
-  function addItem(name,w,h){
-    const rug=/rug/i.test(name);
-    const it={id:uid++,name,w,h,rot:0,rug,x:Math.round((Win()-w)/2),y:Math.round((Din()-h)/2)};
-    clamp(it); items.push(it); selId=it.id; render(); save();
-  }
-
-  // ---------- draw the room shell ----------
-  const NS="http://www.w3.org/2000/svg";
-  const svg=document.getElementById("sheet");
-  const furnLayer=document.getElementById("furn");
-  function el(tag,a,t){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
-
-  function redraw(){
-    computeScale();
-    const Wpx=px(Win()), Dpx=px(Din());
-    const SW=OX+Wpx+RMARGIN, SH=OY+Dpx+BMARGIN;
-    svg.setAttribute("width",SW); svg.setAttribute("height",SH);
-    svg.setAttribute("viewBox","0 0 "+SW+" "+SH);
-    svg.innerHTML="";
-    // grid every 1 ft
-    const g=el("g",{});
-    for(let i=12;i<Win();i+=12) g.appendChild(el("line",{x1:OX+px(i),y1:OY,x2:OX+px(i),y2:OY+Dpx,stroke:"var(--line-faint)","stroke-width":.6,opacity:.5}));
-    for(let i=12;i<Din();i+=12) g.appendChild(el("line",{x1:OX,y1:OY+px(i),x2:OX+Wpx,y2:OY+px(i),stroke:"var(--line-faint)","stroke-width":.6,opacity:.5}));
-    svg.appendChild(g);
-    // walls
-    svg.appendChild(el("rect",{x:OX,y:OY,width:Wpx,height:Dpx,fill:"none",stroke:"var(--wall)","stroke-width":5}));
-    // width dim (top)
-    svg.appendChild(el("line",{x1:OX,y1:OY-14,x2:OX+Wpx,y2:OY-14,stroke:"var(--line-faint)","stroke-width":1}));
-    const wt=el("text",{x:OX+Wpx/2,y:OY-20,fill:"var(--accent)","font-size":12,"text-anchor":"middle"},fmt(widthFt)+" ft"); svg.appendChild(wt);
-    // depth dim (right)
-    svg.appendChild(el("line",{x1:OX+Wpx+16,y1:OY,x2:OX+Wpx+16,y2:OY+Dpx,stroke:"var(--line-faint)","stroke-width":1}));
-    const dt=el("text",{x:OX+Wpx+30,y:OY+Dpx/2,fill:"var(--accent)","font-size":12,"text-anchor":"middle"},fmt(depthFt)+" ft");
-    dt.setAttribute("transform","rotate(90 "+(OX+Wpx+30)+" "+(OY+Dpx/2)+")"); svg.appendChild(dt);
-    // furniture layer alignment
-    furnLayer.style.left=OX+"px"; furnLayer.style.top=OY+"px";
-    furnLayer.style.width=Wpx+"px"; furnLayer.style.height=Dpx+"px";
-  }
-  function fmt(n){return Number.isInteger(n)?n:(Math.round(n*100)/100);}
-
-  // ---------- render furniture ----------
-  function render(){
-    redraw();
-    furnLayer.innerHTML="";
-    items.forEach(it=>{
-      const d=effDims(it);
-      const div=document.createElement("div");
-      const round=/fan/i.test(it.name);
-      div.className="piece"+(it.rug?" rug":"")+(round?" round":"")+(it.id===selId?" sel":"");
-      div.style.left=px(it.x)+"px"; div.style.top=px(it.y)+"px";
-      div.style.width=px(d.w)+"px"; div.style.height=px(d.h)+"px";
-      div.dataset.id=it.id;
-      const long=Math.round(Math.max(it.w,it.h)), short=Math.round(Math.min(it.w,it.h));
-      div.innerHTML=`${it.name}<br><small>${short}×${long}″</small>`;
-      if(/bed/i.test(it.name)){
-        const bar=document.createElement("div"); bar.className="head"; const t=4;
-        if(it.rot===0)bar.style.cssText=`left:0;top:0;width:100%;height:${t}px;`;
-        else if(it.rot===90)bar.style.cssText=`right:0;top:0;width:${t}px;height:100%;`;
-        else if(it.rot===180)bar.style.cssText=`left:0;bottom:0;width:100%;height:${t}px;`;
-        else bar.style.cssText=`left:0;top:0;width:${t}px;height:100%;`;
-        div.appendChild(bar);
-      }
-      furnLayer.appendChild(div);
-    });
-    flagOverlaps(); drawReadout();
-  }
-  function flagOverlaps(){
-    const b=items.map(it=>{const d=effDims(it);return {it,x1:it.x,y1:it.y,x2:it.x+d.w,y2:it.y+d.h,over:false};});
-    for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){
-      if(b[i].it.rug||b[j].it.rug)continue;
-      if(b[i].x1<b[j].x2&&b[i].x2>b[j].x1&&b[i].y1<b[j].y2&&b[i].y2>b[j].y1){b[i].over=b[j].over=true;}}
-    b.forEach(x=>{if(x.over){const n=furnLayer.querySelector('[data-id="'+x.it.id+'"]');if(n)n.classList.add("overlap");}});
-  }
-  function drawReadout(){
-    const ro=document.getElementById("readout");
-    const it=items.find(x=>x.id===selId);
-    if(!it){ro.innerHTML='<span class="muted">Nothing selected.</span>';return;}
-    const d=effDims(it);
-    const L=it.x,R=Win()-(it.x+d.w),T=it.y,B=Din()-(it.y+d.h);
-    ro.innerHTML=`<b>${it.name}</b> — ${Math.round(d.w)}×${Math.round(d.h)}″<br>
-      <span class="muted">left wall:</span> ${L.toFixed(0)}″ · <span class="muted">right:</span> ${R.toFixed(0)}″<br>
-      <span class="muted">top wall:</span> ${T.toFixed(0)}″ · <span class="muted">bottom:</span> ${B.toFixed(0)}″`;
-  }
-
-  // ---------- dragging ----------
-  let drag=null;
-  furnLayer.addEventListener("pointerdown",e=>{
-    const node=e.target.closest(".piece"); if(!node)return;
-    const id=+node.dataset.id; selId=id; render();
-    const it=items.find(x=>x.id===id);
-    drag={id,sx:e.clientX,sy:e.clientY,ox:it.x,oy:it.y};
-    furnLayer.querySelector('[data-id="'+id+'"]').setPointerCapture(e.pointerId);
-  });
-  furnLayer.addEventListener("pointermove",e=>{
-    if(!drag)return; const it=items.find(x=>x.id===drag.id); if(!it)return;
-    it.x=snapVal(drag.ox+(e.clientX-drag.sx)/PPI);
-    it.y=snapVal(drag.oy+(e.clientY-drag.sy)/PPI);
-    clamp(it); render();
-  });
-  function endDrag(){if(drag){drag=null;save();}}
-  furnLayer.addEventListener("pointerup",endDrag);
-  furnLayer.addEventListener("pointercancel",endDrag);
-  document.getElementById("stageWrap").addEventListener("pointerdown",e=>{
-    if(!e.target.closest(".piece")){selId=null;render();}});
-
-  // ---------- controls ----------
-  function rotate(){const it=items.find(x=>x.id===selId);if(!it)return;it.rot=(it.rot+90)%360;clamp(it);render();save();}
-  function del(){if(selId==null)return;items=items.filter(x=>x.id!==selId);selId=null;render();save();}
-  document.getElementById("rotate").onclick=rotate;
-  document.getElementById("del").onclick=del;
-  document.getElementById("reset").onclick=()=>{if(confirm("Clear all furniture?")){items=[];selId=null;render();save();}};
-  document.getElementById("snap").onclick=function(){snap6=!snap6;this.textContent="snap: "+(snap6?"6″ grid":"1″ free");};
-
-  const wIn=document.getElementById("wFt"), dIn=document.getElementById("dFt");
-  function applyDims(){
-    const w=parseFloat(wIn.value), d=parseFloat(dIn.value);
-    if(w>=3)widthFt=w; if(d>=3)depthFt=d;
-    items.forEach(clamp); render(); save();
-  }
-  wIn.addEventListener("input",applyDims); dIn.addEventListener("input",applyDims);
-
-  const cat=document.getElementById("catalog");
-  CATALOG.forEach(c=>{const b=document.createElement("button");b.textContent=c.name;b.onclick=()=>addItem(c.name,c.w,c.h);cat.appendChild(b);});
-  document.getElementById("cAdd").onclick=()=>{
-    const n=document.getElementById("cName").value.trim()||"piece";
-    const w=parseFloat(document.getElementById("cW").value), h=parseFloat(document.getElementById("cH").value);
-    if(!(w>0&&h>0)){alert("Enter width and depth in inches.");return;}
-    addItem(n,w,h);
-    document.getElementById("cName").value="";document.getElementById("cW").value="";document.getElementById("cH").value="";
-  };
-  document.addEventListener("keydown",e=>{
-    if(/input/i.test(document.activeElement.tagName))return;
-    const it=items.find(x=>x.id===selId);
-    if(e.key==="r"||e.key==="R")rotate();
-    else if(e.key==="Delete"||e.key==="Backspace"){if(it){e.preventDefault();del();}}
-    else if(it&&e.key.startsWith("Arrow")){e.preventDefault();const s=e.shiftKey?6:1;
-      if(e.key==="ArrowLeft")it.x-=s;if(e.key==="ArrowRight")it.x+=s;
-      if(e.key==="ArrowUp")it.y-=s;if(e.key==="ArrowDown")it.y+=s;
-      clamp(it);render();save();}
-  });
-
-  // ---------- boot ----------
-  load();
-  wIn.value=widthFt; dIn.value=depthFt;
-  items.forEach(clamp);
-  render();
-})();
-</script>
 </body>
 </html>
