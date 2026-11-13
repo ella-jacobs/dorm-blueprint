@@ -1,0 +1,77 @@
+# Design notes
+
+How Dorm Blueprint is put together, and the edge cases it was designed against.
+These notes were written before the single-file original was split into
+modules, so the tests could pin each case down first.
+
+## The pieces
+
+```
+index.html ──loads──> js/main.js  (boot: wires everything together)
+                          │
+          ┌───────────────┼──────────────────┐
+          ▼               ▼                  ▼
+   js/planner.js     js/storage.js       js/view.js
+   Planner (model)   LayoutStore         PlannerView (DOM: SVG sheet,
+     ├─ Room            (localStorage,      furniture divs, panel,
+     └─ FurnitureItem[]  never throws)      pointer + keyboard input)
+          │               │
+          ▼               ▼
+   js/geometry.js    js/schema.js
+   pure math          migrateLayout(): any saved blob -> clean v2 layout
+          │
+          ▼
+   js/constants.js   units, limits, scale, grid, catalog, storage keys
+```
+
+- **Units.** Everything inside the model is in **inches**. Room size is typed
+  and shown in **feet** (that's how people know their room); furniture is in
+  inches. Conversion happens in exactly one place, `Room` (`widthIn`/`depthIn`).
+  Pixels only exist in `PlannerView`, via one `pxPerIn` scale factor.
+- **Model vs. view.** `Planner`, `Room` and `FurnitureItem` have no DOM
+  access, so all the rules (snapping, clamping to walls, overlap, rotation,
+  serialization) run under `node --test`. `PlannerView` owns the DOM and asks
+  the planner to do things; after each change it re-renders from the model.
+- **Data flow.** user input -> `PlannerView` handler -> `Planner` method
+  (validates, snaps, clamps) -> `view.render()` reads the model -> on a
+  finished change `LayoutStore.save(planner.toJSON())`.
+- **Why ES modules, no build.** The original was one 300-line `index.html`.
+  Splitting along model / view / storage lines makes each file readable on its
+  own and lets the logic be tested without a browser, while staying a plain
+  static site (no bundler, no framework, no dependencies). The one cost: ES
+  modules don't load from `file://`, so local use needs a tiny static server
+  (`python3 -m http.server`).
+
+## Edge cases and failure modes
+
+| Case | Behavior | Where | Test |
+|---|---|---|---|
+| Room size zero, negative, empty, or non-numeric (`"abc"`, `"1e999"`) | Input is ignored, the field is marked invalid, the room keeps its last good size | `parseDimension`, `Room.isValidFeet` | geometry, planner |
+| Room size absurdly large (e.g. 5000 ft) | Rejected above `MAX_ROOM_FT` (60 ft) so the sheet can't become thousands of pixels wide | same | geometry |
+| Room shrunk below furniture already placed | Every piece is re-clamped to the walls; a piece that can no longer fit at all is pinned to the top-left corner and flagged red | `Planner.resizeRoom`, `oversizedIds` | planner |
+| Custom piece bigger than the room | If it fits turned 90°, it's added rotated; if it fits neither way it's refused with a message | `Planner.addPiece`, `fitOrientation` | planner |
+| Custom piece size zero, negative, non-numeric | Refused with a message | `Planner.addPiece` | planner |
+| Dragging past a wall / outside the sheet | Position is clamped to the room every move; the pointer is captured by the furniture layer so the drag keeps tracking outside it | `clampPosition`, `PlannerView` | geometry |
+| Rotating a piece next to a wall | Rotated footprint is re-clamped so it stays inside | `FurnitureItem.rotate` | furniture |
+| Overlapping pieces | Both flagged red. Edges that only touch don't count. Rugs never count (furniture sits on them) | `rectsOverlap`, `Planner.overlappingIds` | geometry, planner |
+| Saved data is corrupted JSON, wrong types, missing fields, NaN/Infinity, duplicate ids, rotation like 45 or -90 | Sanitized field by field; bad items dropped, ids reassigned, rotation normalized to 0/90/180/270; whole blob unusable -> start fresh | `migrateLayout` | schema |
+| Saved data from the original version (unversioned, different key) | Read from the legacy key and migrated to schema v2 | `migrateLayout`, `LayoutStore` | schema, storage |
+| `localStorage` unavailable (private mode, blocked cookies, quota full) — access itself can throw | Every access is wrapped; the app runs normally and shows "saving is off" | `LayoutStore` | storage |
+| Furniture names containing HTML | Rendered with `textContent`, never `innerHTML` | `PlannerView` | (manual) |
+| Window resize / phone width | Scale is recomputed from the available width on resize; a room too big for the screen scrolls inside its own frame, never the page | `computeScale`, `PlannerView` | geometry |
+| Keyboard shortcuts while typing, or with Cmd/Ctrl held | Ignored, so typing "r" in a name field or Cmd+R (reload) doesn't rotate | `PlannerView` | (manual) |
+
+## Manual test checklist (browser-only behavior)
+
+1. Serve the folder, open it, add a Twin XL bed and a desk; drag the desk onto
+   the bed: both turn red. Drag it off: they clear.
+2. Drag a piece hard past each wall and release outside the sheet: it stops at
+   the wall and the drag ends cleanly.
+3. Select a piece, press R, Delete, and the arrow keys (Shift = 6″ steps).
+   Click into a text field and press R: nothing rotates.
+4. Type `abc`, `0`, `-4`, `5000` into room width: field turns red, room
+   doesn't change. Type `12`: room resizes.
+5. Reload: the layout comes back. Open in a private window: the app works
+   and the "saving is off" note shows only if storage is actually blocked.
+6. Narrow the window to phone width: the panel wraps under the sheet, no
+   sideways page scroll.
