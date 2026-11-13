@@ -26,10 +26,19 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /** Left+right border of the sheet frame (.stage-wrap), so the room never forces a page scroll. */
 const STAGE_FRAME_PX = 2;
 
-/** Gap between the dimension line and the wall it measures, and the label offset from that line. */
+/*
+ * Dimension-line spacing, in pixels; the values are the original drawing's.
+ * The top and right pairs differ because the depth label is rotated 90° to
+ * read along its line, so its anchor isn't placed the way the width label's
+ * baseline is.
+ */
+/** Gap from the top wall up to the width dimension line. */
 const DIM_LINE_GAP_PX = 14;
+/** Gap from the right wall out to the depth dimension line. */
 const DIM_LINE_GAP_RIGHT_PX = 16;
+/** Width label: how far its baseline sits above its dimension line. */
 const DIM_LABEL_OFFSET_PX = 6;
+/** Depth label: how far right of its dimension line its rotation point sits. */
 const DIM_LABEL_OFFSET_RIGHT_PX = 14;
 
 /** Where the headboard bar sits for each rotation (beds' head end starts at the top). */

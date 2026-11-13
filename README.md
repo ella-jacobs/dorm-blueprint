@@ -20,7 +20,7 @@ Furniture sizes are typical dorm sizes and approximate; they live in the `CATALO
 
 ## How it works
 
-Plain HTML, CSS and JavaScript ES modules: no framework, no build step, no dependencies. The model works in inches and never touches the DOM, so every rule runs under `node --test`; only the view knows about pixels, through one scale factor.
+Plain HTML, CSS and JavaScript ES modules: no framework, no build step, no dependencies. The model works in inches and never touches the DOM, so every rule runs under `node --test`; only the view converts inches to pixels, through one scale factor.
 
 ```
 boot   LayoutStore.load() ──> Planner.fromLayout() ──> PlannerView.init() draws it

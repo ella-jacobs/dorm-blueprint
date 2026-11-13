@@ -1,8 +1,9 @@
 # Design notes
 
 How Dorm Blueprint is put together, and the edge cases it was designed against.
-These notes were written before the single-file original was split into
-modules, so the tests could pin each case down first.
+These notes were first written before the single-file original was split into
+modules, so the tests could pin each case down first, and have been kept in
+step with the code since.
 
 ## The pieces
 
@@ -26,7 +27,9 @@ index.html ──loads──> js/main.js  (boot: wires the three layers together
 - **Units.** Everything inside the model is in **inches**. Room size is typed
   and shown in **feet** (that's how people know their room); furniture is in
   inches. Conversion happens in exactly one place, `Room` (`widthIn`/`depthIn`).
-  Pixels only exist in `PlannerView`, via one `pxPerIn` scale factor.
+  Only `PlannerView` converts inches to pixels, via one `pxPerIn` scale
+  factor (`computeScale` picks it; the pixel limits it works within are in
+  `constants.js`).
 - **Model vs. view.** `Planner`, `Room` and `FurnitureItem` have no DOM
   access, so all the rules (snapping, clamping to walls, overlap, rotation,
   serialization) run under `node --test`. `PlannerView` owns the DOM and asks

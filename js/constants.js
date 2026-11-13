@@ -1,8 +1,10 @@
 /**
- * constants.js — every tunable number and fixed table in Dorm Blueprint.
+ * constants.js — the shared tunable numbers and fixed tables in Dorm Blueprint.
  *
  * Role: single source for units, size limits, snapping, drawing scale, sheet
- * margins, storage keys, and the furniture catalog. Imported by the model
+ * margins, storage keys, and the furniture catalog. Drawing offsets that
+ * only the view uses (dimension-line spacing, the frame border) live at the
+ * top of view.js. Imported by the model
  * (geometry/room/furniture/planner), the persistence layer, and the view.
  * Nothing here has side effects.
  *
